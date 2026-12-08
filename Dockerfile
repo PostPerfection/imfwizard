@@ -12,8 +12,11 @@ FROM ubuntu:24.04 AS grok
 ARG GROK_REF
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential cmake git ca-certificates \
+    build-essential cmake git ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
+# grok builds its mercury encoder with cargo
+RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+ENV PATH=/root/.cargo/bin:$PATH
 RUN git init -q /tmp/grok-src \
     && git -C /tmp/grok-src fetch --depth 1 https://github.com/GrokImageCompression/grok.git "$GROK_REF" \
     && git -C /tmp/grok-src checkout -q FETCH_HEAD \
