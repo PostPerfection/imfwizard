@@ -6,7 +6,7 @@ import { open as _open, confirm as tauriConfirm, message as tauriMessage } from 
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { join } from "@tauri-apps/api/path";
 import { initPreview, loadKeepingTransport, previewSeekOnceLoaded, previewFile, previewDcp, previewTimeline, cancelTimelineRender, watchPreviewTimelinePosition, stopPreview, PREVIEW_SHORTCUTS, isPreviewVisible, setPreviewCrop, setPreviewSubtitleFile, watchPreviewShown } from "../../extern/guikit/src/preview.js";
-import { previewTarget, previewButtonEnabled, sourcePreviewTarget, PREVIEW_KIND_SOURCE } from "../../extern/guikit/src/preview-target.js";
+import { previewTarget, previewButtonEnabled, previewButtonTitle, sourcePreviewTarget, PREVIEW_KIND_SOURCE } from "../../extern/guikit/src/preview-target.js";
 import { initPlaylist, addToPlaylist } from "../../extern/guikit/src/playlist.js";
 import { initPlayerControlsPanel } from "../../extern/guikit/src/player-controls-panel.js";
 import { initJobsPanel, refreshJobs, startJobsPolling, stopJobsPolling } from "../../extern/guikit/src/jobs.js";
@@ -45,7 +45,7 @@ import {
   withClipTrims,
   withProbedSource,
 } from "./composition-request.js";
-import { initShortcuts } from "../../extern/guikit/src/shortcuts.js";
+import { initShortcuts, setActionButtonTooltip } from "../../extern/guikit/src/shortcuts.js";
 import { rememberFinishedBuild, finishedBuildRequest, forgetFinishedBuild } from "../../extern/guikit/src/finished-builds.js";
 import { THEME_SHORTCUT, POST_BUILD_SHORTCUTS, sidebarViewShortcuts } from "../../extern/guikit/src/shared-shortcuts.js";
 import { escapeHtml } from "../../extern/guikit/src/html.js";
@@ -569,10 +569,13 @@ function typedDuration(id, label) {
   return value;
 }
 
+function jobFrameRate() {
+  return parseFrameRate(document.getElementById("prop-framerate")?.value) ?? DEFAULT_TIMELINE_FPS;
+}
+
 function typedFrames(id, label) {
   const spec = typedDuration(id, label);
-  const jobRate = parseFrameRate(document.getElementById("prop-framerate")?.value) ?? DEFAULT_TIMELINE_FPS;
-  return spec === null ? null : durationFrames(spec, jobRate);
+  return spec === null ? null : durationFrames(spec, jobFrameRate());
 }
 
 function typedTrimFrames(id, label) {
@@ -787,6 +790,8 @@ let previewShownPath = null;
 let previewPlaybackEnded = false;
 // the timeline clip whose picture the preview plays, null for any other file
 let previewedClipIndex = null;
+// the package directory named like the open project file, when it exists
+let packageBesideProject = null;
 
 function selectPreview(kind, path) {
   selectedPreview = { kind, path };
@@ -814,8 +819,17 @@ function applyPreviewSelection() {
   });
 }
 
+// the package this project built, or the one named like the project file beside it
+function projectPackage() {
+  return finishedBuild?.packagePath ?? packageBesideProject;
+}
+
+function previewShowsProjectPackage() {
+  return previewShownPath !== null && previewShownPath === projectPackage();
+}
+
 function previewTargetInput() {
-  return { selectedPreview, builtPackage: finishedBuild?.packagePath ?? null };
+  return { selectedPreview, builtPackage: projectPackage() };
 }
 
 function previewCurrentTarget() {
@@ -878,16 +892,32 @@ async function previewClipSourceAt(frame, { paused }) {
 
 const TIMELINE_PLAYHEAD_POLL_MILLISECONDS = 250;
 
+// the project's package plays the timeline's frames at the job's frame rate
+function seekProjectPackage(frame) {
+  const [numerator, denominator] = jobFrameRate();
+  return previewSeekOnceLoaded((frame * denominator) / numerator);
+}
+
 // a playhead before the clip's in point still sets the in point from the source frame under it
+function previewTimelineFrame(positionSeconds) {
+  if (previewedClipIndex !== null) {
+    const timeline = activeTimeline();
+    const [numerator, denominator] = clipRate(timeline.clips[previewedClipIndex]);
+    const sourceFrame = Math.round((positionSeconds * numerator) / denominator);
+    return timelineFrameAtSourceFrame(timeline, previewedClipIndex, sourceFrame);
+  }
+  if (!previewShowsProjectPackage()) return null;
+  const [numerator, denominator] = jobFrameRate();
+  return Math.round((positionSeconds * numerator) / denominator);
+}
+
 async function followPreviewOnTimeline() {
-  if (previewedClipIndex === null || !isPreviewVisible()) return;
+  if (!isPreviewVisible() || (previewedClipIndex === null && !previewShowsProjectPackage())) return;
   // the player is not running
   const positionSeconds = await invoke("preview_get_position").catch(() => null);
-  if (positionSeconds === null || previewedClipIndex === null) return;
-  const timeline = activeTimeline();
-  const [numerator, denominator] = clipRate(timeline.clips[previewedClipIndex]);
-  const sourceFrame = Math.round((positionSeconds * numerator) / denominator);
-  setEditorPlayhead(timelineFrameAtSourceFrame(timeline, previewedClipIndex, sourceFrame));
+  if (positionSeconds === null) return;
+  const frame = previewTimelineFrame(positionSeconds);
+  if (frame !== null) setEditorPlayhead(frame);
 }
 
 setInterval(followPreviewOnTimeline, TIMELINE_PLAYHEAD_POLL_MILLISECONDS);
@@ -1683,6 +1713,10 @@ async function restoreBuildPanel(saved, projectPath) {
   showActiveTimeline();
   probeUnprobedClips();
   renderAssets();
+  const packagePath = projectPath ? packagePathBeside(projectPath) : null;
+  packageBesideProject = packagePath && (await existsInScope(packagePath)) ? packagePath : null;
+  const builtRequestText = packageBesideProject && finishedBuildRequest(FINISHED_BUILDS_KEY, packageBesideProject);
+  finishedBuild = builtRequestText ? { requestText: builtRequestText, packagePath: packageBesideProject } : null;
   clearPreviewSelection();
   // the last project's film would otherwise stay loaded
   const previewWasShowing = isPreviewVisible();
@@ -1698,9 +1732,6 @@ async function restoreBuildPanel(saved, projectPath) {
     else unroutedCells += 1;
   }
   if (unroutedCells) notRestored.push(`${unroutedCells} audio map routes`);
-  const packagePath = projectPath ? packagePathBeside(projectPath) : null;
-  const builtRequestText = packagePath && finishedBuildRequest(FINISHED_BUILDS_KEY, packagePath);
-  finishedBuild = builtRequestText && (await existsInScope(packagePath)) ? { requestText: builtRequestText, packagePath } : null;
   updateBuildButton();
   return notRestored;
 }
@@ -1815,6 +1846,7 @@ async function refreshFinishedBuild() {
     forgetFinishedBuild(FINISHED_BUILDS_KEY, finishedBuild.packagePath);
     finishedBuild = null;
   }
+  if (packageBesideProject && !(await existsInScope(packageBesideProject))) packageBesideProject = null;
   updateToolbarState();
 }
 
@@ -1826,7 +1858,9 @@ function updateToolbarState() {
   const hasTitle = !!title;
   const previewBtn = document.getElementById("btn-preview");
   const supBtn = document.getElementById("btn-supplement");
-  if (previewBtn) previewBtn.disabled = !previewButtonEnabled(previewTarget(previewTargetInput()), previewShownPath, previewPlaybackEnded);
+  const target = previewTarget(previewTargetInput());
+  if (previewBtn) previewBtn.disabled = !previewButtonEnabled(target, previewShownPath, previewPlaybackEnded);
+  setActionButtonTooltip("preview", previewButtonTitle(target, "IMP"));
   if (supBtn) supBtn.disabled = !hasTitle;
 }
 
@@ -1920,6 +1954,8 @@ initTimelineEditor(document.getElementById("timeline-editor"), {
   },
   playTimeline,
   seekTimeline: previewSeekOnceLoaded,
+  previewShowsBuiltPackage: previewShowsProjectPackage,
+  seekBuiltPackage: seekProjectPackage,
   loadKeepingTransport,
 });
 renderAssets();
