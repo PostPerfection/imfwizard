@@ -132,7 +132,7 @@ jobs:
       - name: Setup grok
         uses: PostPerfection/setup-grok@v1.1.3
         with:
-          grok-ref: v20.4.20
+          grok-ref: v21.2.0
 
       - name: Build release
         working-directory: rust
@@ -286,7 +286,7 @@ jobs:
       - name: Setup grok
         uses: PostPerfection/setup-grok@v1.1.3
         with:
-          grok-ref: v20.4.20
+          grok-ref: v21.2.0
 
       - name: Build release
         working-directory: rust
@@ -301,7 +301,7 @@ jobs:
           set -euo pipefail
           for candidate in "$GITHUB_WORKSPACE/grok-install/lib64" "$GITHUB_WORKSPACE/grok-install/lib"
           do
-            if [ -f "$candidate/libgrokj2k.so.1" ]
+            if [ -f "$candidate/libgrokj2k.so.3" ]
             then
               GROK_LIB="$candidate"
               break
@@ -309,7 +309,7 @@ jobs:
           done
           if [ -z "${GROK_LIB:-}" ]
           then
-            echo "no libgrokj2k.so.1 under grok-install/lib64 or grok-install/lib"
+            echo "no libgrokj2k.so.3 under grok-install/lib64 or grok-install/lib"
             exit 1
           fi
           # Cargo.toml's [package.metadata.deb] assets name every library this copies
@@ -336,7 +336,7 @@ jobs:
           env -u LD_LIBRARY_PATH imfwizard --version | grep -F "${{ needs.version.outputs.project_version }}"
           env -u LD_LIBRARY_PATH imfwizard --help >/dev/null
           env -u LD_LIBRARY_PATH ldd /usr/bin/imfwizard
-          for library in libgrokj2k.so.1 libavcodec.so.62 libavfilter.so.11 libswscale.so.9
+          for library in libgrokj2k.so.3 libavcodec.so.62 libavfilter.so.11 libswscale.so.9
           do
             env -u LD_LIBRARY_PATH ldd /usr/bin/imfwizard | grep -F "$library => /usr/lib/imfwizard/$library"
           done
@@ -432,7 +432,7 @@ jobs:
       - name: Setup grok
         uses: PostPerfection/setup-grok@v1.1.3
         with:
-          grok-ref: v20.4.20
+          grok-ref: v21.2.0
 
       - name: Install frontend dependencies
         working-directory: gui
@@ -487,9 +487,9 @@ jobs:
             exit 1
           fi
           if [ "$RUNNER_OS" = "Linux" ]; then
-            library=libgrokj2k.so.1
+            library=libgrokj2k.so.3
           else
-            library=libgrokj2k.1.dylib
+            library=libgrokj2k.3.dylib
           fi
           cp -L "$GROK_LIB/$library" "gui/src-tauri/$library"
 
@@ -536,7 +536,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle=gui/src-tauri/target/release/bundle
-          bundled_libraries="libgrokj2k.so.1 libmpv.so.2 libavcodec.so.62"
+          bundled_libraries="libgrokj2k.so.3 libmpv.so.2 libavcodec.so.62"
           licence=usr/share/doc/imfwizard/THIRD-PARTY-LICENSES-ffmpeg-mpv.txt
 
           check_binaries() {
@@ -643,7 +643,7 @@ jobs:
             echo "no .app under gui/src-tauri/target/release/bundle/macos"
             exit 1
           fi
-          for path in Frameworks/libgrokj2k.1.dylib Frameworks/libmpv.2.dylib Frameworks/libavcodec.62.dylib Resources/THIRD-PARTY-LICENSES-ffmpeg-mpv.txt
+          for path in Frameworks/libgrokj2k.3.dylib Frameworks/libmpv.2.dylib Frameworks/libavcodec.62.dylib Resources/THIRD-PARTY-LICENSES-ffmpeg-mpv.txt
           do
             if [ ! -f "$app/Contents/$path" ]
             then

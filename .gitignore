@@ -19,8 +19,8 @@ gui/src-tauri/Cargo.lock
 gui/src-tauri/imfwizard-*
 # staged beside the exes for a local tauri bundle, see the tauri platform configs
 gui/src-tauri/grokj2k.dll
-gui/src-tauri/libgrokj2k.so.1
-gui/src-tauri/libgrokj2k.1.dylib
+gui/src-tauri/libgrokj2k.so.3
+gui/src-tauri/libgrokj2k.3.dylib
 gui/src-tauri/homebrew-libraries/
 gui/src-tauri/photon/
 

@@ -46,7 +46,7 @@ conflicts = "imf-wizard"
 replaces = "imf-wizard"
 assets = [
     ["target/release/imfwizard", "usr/bin/", "755"],
-    ["target/release/libgrokj2k.so.1", "usr/lib/imfwizard/", "644"],
+    ["target/release/libgrokj2k.so.3", "usr/lib/imfwizard/", "644"],
     # sonames of the ffmpeg-mpv-builds v1.0.0 release the workflows pin
     ["target/release/libavcodec.so.62", "usr/lib/imfwizard/", "644"],
     ["target/release/libavfilter.so.11", "usr/lib/imfwizard/", "644"],

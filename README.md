@@ -165,7 +165,7 @@ Every build, the CLI included, links the FFmpeg 8.1.3 LGPL libraries, and the de
 Every build needs the [Grok](https://grok.rocks/) JPEG 2000 codec, since the picture encoder calls it in-process. Build and install it once, then put it on the pkg-config and loader paths:
 
 ```bash
-git clone --recurse-submodules --branch v20.4.17 https://github.com/GrokImageCompression/grok.git
+git clone --recurse-submodules --branch v21.2.0 https://github.com/GrokImageCompression/grok.git
 cmake -S grok -B grok/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/bin/grok"
 cmake --build grok/build --parallel
 cmake --install grok/build
@@ -270,8 +270,8 @@ The desktop app uses a single-window layout with sidebar navigation, inspired by
 
 ```bash
 ./scripts/setup-tauri-bin.sh
-# macOS: lib/libgrokj2k.1.dylib, Windows: bin/grokj2k.dll
-cp -L "$HOME/bin/grok/lib64/libgrokj2k.so.1" gui/src-tauri/
+# macOS: lib/libgrokj2k.3.dylib, Windows: bin/grokj2k.dll
+cp -L "$HOME/bin/grok/lib64/libgrokj2k.so.3" gui/src-tauri/
 cd gui
 pnpm install
 pnpm tauri dev
