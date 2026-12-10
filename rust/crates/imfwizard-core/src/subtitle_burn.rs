@@ -3,21 +3,25 @@
 //! Burnt-in text is part of the image, so nothing here registers a timed-text
 //! track. The compositing itself is postkit's `subtitle_raster`.
 
-use postkit::subtitle_formats::{StyledCue, StyledRun};
+use postkit::subtitle_formats::StyledCue;
 use std::path::Path;
 use std::sync::Arc;
 
 use crate::subtitle_convert::{ParsedCues, SubtitleFormat};
 
 /// The burn sources there is a cue reader for, as the error messages spell them.
-const BURN_SOURCE_FORMATS: &str = "SRT, ASS/SSA, SCC, FCPXML or MKS/MKV";
+const BURN_SOURCE_FORMATS: &str =
+    "SRT, WebVTT, ASS/SSA, PAC, EBU or Spruce STL, SCC, FCPXML or MKS/MKV";
 
 /// Load a burn source into `StyledCue`s.
 ///
 /// The set is narrower than `subtitle-convert` takes: TTML/IMSC is the format
 /// imfwizard packages rather than reads, and nothing here parses one back to
 /// cues.
-pub fn load_styled_cues(path: &Path) -> Result<ParsedCues<Vec<StyledCue>>, String> {
+pub fn load_styled_cues(
+    path: &Path,
+    frame_rate: f64,
+) -> Result<ParsedCues<Vec<StyledCue>>, String> {
     let extension = path
         .extension()
         .and_then(|e| e.to_str())
@@ -26,50 +30,18 @@ pub fn load_styled_cues(path: &Path) -> Result<ParsedCues<Vec<StyledCue>>, Strin
     let format = SubtitleFormat::from_extension(&extension).ok_or_else(|| {
         format!("unsupported subtitle format '.{extension}': burn from {BURN_SOURCE_FORMATS}")
     })?;
-
-    let read = || std::fs::read_to_string(path).map_err(|e| format!("cannot read {path:?}: {e}"));
-    let mut dropped_override_tags = Vec::new();
-    let cues = match format {
-        SubtitleFormat::Srt => plain_cues(postkit::subtitle_retime::parse_srt(&read()?)),
-        SubtitleFormat::Scc => plain_cues(crate::scc::parse_scc(&read()?)?),
-        SubtitleFormat::Ass => {
-            let parsed = postkit::subtitle_formats::ass::parse_ass(&read()?)
-                .map_err(|e| format!("ASS parse: {e}"))?;
-            dropped_override_tags = parsed.warnings;
-            parsed.cues
-        }
-        SubtitleFormat::Fcpxml => postkit::subtitle_formats::fcpxml::parse_fcpxml(&read()?)
-            .map_err(|e| format!("FCPXML parse: {e}"))?,
-        SubtitleFormat::Mks => postkit::subtitle_formats::mks::parse_mks(path, None)
-            .map_err(|e| format!("MKS parse: {e}"))?,
-        SubtitleFormat::Ttml | SubtitleFormat::ImscTtml => {
-            return Err(format!(
-                "{} is TTML/IMSC, which has no cue reader here: burn from the {BURN_SOURCE_FORMATS} \
-                 source it was made from",
-                path.display()
-            ));
-        }
-        SubtitleFormat::Vtt | SubtitleFormat::Stl => {
-            return Err(format!(
-                "{} has no cue reader here: burn from {BURN_SOURCE_FORMATS}",
-                path.display()
-            ));
-        }
-    };
-    if cues.is_empty() {
-        return Err(format!("no subtitle cues in {}", path.display()));
+    if format.is_ttml() {
+        return Err(format!(
+            "{} is TTML/IMSC, which has no cue reader here: burn from the {BURN_SOURCE_FORMATS} \
+             source it was made from",
+            path.display()
+        ));
     }
+    let parsed = postkit::subtitle_formats::load::load_styled_cues(path, frame_rate)?;
     Ok(ParsedCues {
-        cues,
-        dropped_override_tags,
+        cues: parsed.cues,
+        dropped_override_tags: parsed.warnings,
     })
-}
-
-fn plain_cues(cues: Vec<postkit::subtitle_retime::SrtCue>) -> Vec<StyledCue> {
-    cues.into_iter()
-        .filter(|cue| !cue.text.is_empty())
-        .map(|cue| StyledCue::text(cue.start_ms, cue.end_ms, vec![StyledRun::plain(cue.text)]))
-        .collect()
 }
 
 /// Lay the caller's appearance settings over the burn defaults, naming the flag
@@ -105,7 +77,7 @@ pub fn prepare_subtitle_burn(
         return Err(format!("burn-in font not found: {}", path.display()));
     }
     let style = resolve_burn_style(appearance)?;
-    let cues = load_styled_cues(input)?.cues;
+    let cues = load_styled_cues(input, fps.as_f64())?.cues;
     postkit::subtitle_raster::SubtitleBurn::new(cues, font, style, fps.as_f64())
         .map(Arc::new)
         .map_err(|e| format!("cannot burn {}: {e}", input.display()))

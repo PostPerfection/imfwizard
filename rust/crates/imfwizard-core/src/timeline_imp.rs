@@ -20,10 +20,8 @@ use crate::source_edits::{
     CONVERTED_SUBTITLE_PREFIX, FINISHED_AUDIO_PREFIX, FITTED_AUDIO_PREFIX, WIDENED_AUDIO_PREFIX,
 };
 use crate::source_picture::SourcePictureOptions;
-use crate::subtitle_convert::SubtitleFormat;
 
 const TIMELINE_SOUND_FILE: &str = "timeline_sound.wav";
-const TIMELINE_SUBTITLE_FILE: &str = "timeline_subtitles.srt";
 
 /// How every clip's picture is compressed, as the create flags set it.
 #[derive(Debug, Clone, Default)]
@@ -282,10 +280,10 @@ fn plan_clip(build: &TimelineImp, clip: &Clip, raster: (u32, u32)) -> Result<Cli
         );
     }
     if let Some(subtitle) = &clip.subtitle
-        && crate::subtitle_convert::readable_source_format(subtitle)? != SubtitleFormat::Srt
+        && crate::subtitle_convert::readable_source_format(subtitle)?.is_ttml()
     {
         return Err(format!(
-            "its subtitle {} is not SRT, the one format clip subtitles are joined in",
+            "its subtitle {} is TTML/IMSC, which clip subtitles cannot be joined from",
             subtitle.display()
         ));
     }
@@ -655,7 +653,10 @@ fn wrap_timeline_subtitle(
     frames: u64,
 ) -> Result<Option<MxfTrackFile>, String> {
     let output_dir = &build.output_dir;
-    let joined = output_dir.join(format!("{ENCODE_SCRATCH_PREFIX}{TIMELINE_SUBTITLE_FILE}"));
+    let joined = output_dir.join(format!(
+        "{ENCODE_SCRATCH_PREFIX}{}",
+        postkit::timeline::JOINED_SUBTITLE_FILE
+    ));
     let subtitle = match postkit::timeline::join_subtitles(&build.timeline, &joined)? {
         Some(joined) => joined,
         None => match &build.timeline.subtitle {
@@ -667,6 +668,7 @@ fn wrap_timeline_subtitle(
         &subtitle,
         &output_dir.join(format!("{CONVERTED_SUBTITLE_PREFIX}0.ttml")),
         build.timed_text_language.as_deref(),
+        build.timeline.fps.as_f64(),
     )?;
     crate::imp::wrap_one(
         options,

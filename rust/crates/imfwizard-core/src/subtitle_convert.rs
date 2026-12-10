@@ -1,6 +1,7 @@
 use postkit::packaging::escape_xml;
+use postkit::subtitle_formats::load::load_styled_cues;
 use postkit::subtitle_formats::{HAlign, Rgba, StyledCue, StyledRun, VAlign, to_srt_cues};
-use postkit::subtitle_retime::{SrtCue, parse_srt};
+use postkit::subtitle_retime::SrtCue;
 
 use crate::source_edits::TimedTextCue;
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,7 @@ pub enum SubtitleFormat {
     Ttml,
     ImscTtml,
     Ass,
+    Pac,
     Fcpxml,
     Mks,
 }
@@ -28,6 +30,7 @@ impl SubtitleFormat {
             Self::Scc => "scc",
             Self::Ttml | Self::ImscTtml => "ttml",
             Self::Ass => "ass",
+            Self::Pac => "pac",
             Self::Fcpxml => "fcpxml",
             Self::Mks => "mks",
         }
@@ -42,6 +45,7 @@ impl SubtitleFormat {
             "ttml" | "xml" => Some(Self::Ttml),
             "imsc" => Some(Self::ImscTtml),
             "ass" | "ssa" => Some(Self::Ass),
+            "pac" => Some(Self::Pac),
             "fcpxml" => Some(Self::Fcpxml),
             "mks" | "mkv" => Some(Self::Mks),
             _ => None,
@@ -53,22 +57,20 @@ impl SubtitleFormat {
     }
 }
 
-const READABLE_SOURCE_FORMATS: &str =
-    "TTML or IMSC (xml, ttml, imsc), SRT, SCC, ASS/SSA, FCPXML or MKS";
+const READABLE_SOURCE_FORMATS: &str = "TTML or IMSC (xml, ttml, imsc), SRT, WebVTT, ASS/SSA, PAC, \
+     EBU or Spruce STL, SCC, FCPXML or MKS";
 
 pub fn readable_source_format(input: &std::path::Path) -> Result<SubtitleFormat, String> {
     let format = input
         .extension()
         .and_then(|extension| extension.to_str())
         .and_then(SubtitleFormat::from_extension);
-    match format {
-        // no reader for either: the SRT parser would mistime a WebVTT file
-        Some(SubtitleFormat::Vtt | SubtitleFormat::Stl) | None => Err(format!(
+    format.ok_or_else(|| {
+        format!(
             "{} is not a subtitle format imfwizard reads: it takes {READABLE_SOURCE_FORMATS}",
             input.display()
-        )),
-        Some(format) => Ok(format),
-    }
+        )
+    })
 }
 
 // TTML and IMSC are packaged as given, and every other format is converted to IMSC at `converted`
@@ -76,6 +78,7 @@ pub fn timed_text_as_ttml(
     input: &std::path::Path,
     converted: &std::path::Path,
     language: Option<&str>,
+    frame_rate: f64,
 ) -> Result<std::path::PathBuf, String> {
     if readable_source_format(input)?.is_ttml() {
         return Ok(input.to_path_buf());
@@ -87,6 +90,7 @@ pub fn timed_text_as_ttml(
         SubtitleFormat::ImscTtml,
         &TextAppearance::default(),
         language,
+        frame_rate,
     )?;
     Ok(converted.to_path_buf())
 }
@@ -156,20 +160,27 @@ impl TextAppearance {
 
 /// Convert subtitles between formats.
 ///
-/// TTML/IMSC targets keep the styling and placement the source supplies (ASS,
-/// FCPXML, MKS carry it via `StyledCue`); plain timed-text targets flatten to
-/// text-only. Authored TTML passes through unchanged, and SCC keeps its
-/// existing plain-cue path. `appearance` is written as the document's default
-/// style, which anything the source styled for itself overrides.
+/// TTML/IMSC targets keep the styling and placement the source supplies.
+/// Plain timed-text targets flatten to text-only. Authored TTML passes through
+/// unchanged. `appearance` is written as the document's default style, which
+/// anything the source styled for itself overrides. `frame_rate` reads Spruce
+/// STL frame counts.
 pub fn convert_subtitles(
     input: &std::path::Path,
     output: &std::path::Path,
     target_format: SubtitleFormat,
     appearance: &TextAppearance,
     language: Option<&str>,
+    frame_rate: f64,
 ) -> Result<(), String> {
-    let dropped_override_tags =
-        convert_listing_dropped_tags(input, output, target_format, appearance, language)?;
+    let dropped_override_tags = convert_listing_dropped_tags(
+        input,
+        output,
+        target_format,
+        appearance,
+        language,
+        frame_rate,
+    )?;
     for tag in &dropped_override_tags {
         eprintln!("warning: {}", unsupported_override_tag_message(tag));
     }
@@ -186,6 +197,7 @@ fn convert_listing_dropped_tags(
     target_format: SubtitleFormat,
     appearance: &TextAppearance,
     language: Option<&str>,
+    frame_rate: f64,
 ) -> Result<Vec<String>, String> {
     appearance.check()?;
     let source_format = readable_source_format(input)?;
@@ -202,53 +214,14 @@ fn convert_listing_dropped_tags(
         return Ok(Vec::new());
     }
 
-    let parsed = parse_source_cues(input, source_format)?;
-    match parsed.cues {
-        SourceCues::Styled(cues) => {
-            write_styled_or_flat(&cues, output, target_format, appearance, language)
-        }
-        SourceCues::Plain(cues) => write_ttml(&cues, output, target_format, appearance, language),
-    }?;
-    Ok(parsed.dropped_override_tags)
+    let parsed = load_styled_cues(input, frame_rate)?;
+    write_styled_or_flat(&parsed.cues, output, target_format, appearance, language)?;
+    Ok(parsed.warnings)
 }
 
 pub struct ParsedCues<Cues> {
     pub cues: Cues,
     pub dropped_override_tags: Vec<String>,
-}
-
-enum SourceCues {
-    Styled(Vec<StyledCue>),
-    Plain(Vec<SrtCue>),
-}
-
-fn parse_source_cues(
-    input: &std::path::Path,
-    source_format: SubtitleFormat,
-) -> Result<ParsedCues<SourceCues>, String> {
-    let read = || std::fs::read_to_string(input).map_err(|e| format!("Failed to read input: {e}"));
-    let cues = match source_format {
-        SubtitleFormat::Ass => {
-            let parsed = postkit::subtitle_formats::ass::parse_ass(&read()?)
-                .map_err(|e| format!("ASS parse: {e}"))?;
-            return Ok(ParsedCues {
-                cues: SourceCues::Styled(parsed.cues),
-                dropped_override_tags: parsed.warnings,
-            });
-        }
-        SubtitleFormat::Fcpxml => postkit::subtitle_formats::fcpxml::parse_fcpxml(&read()?)
-            .map(SourceCues::Styled)
-            .map_err(|e| format!("FCPXML parse: {e}"))?,
-        SubtitleFormat::Mks => postkit::subtitle_formats::mks::parse_mks(input, None)
-            .map(SourceCues::Styled)
-            .map_err(|e| format!("MKS parse: {e}"))?,
-        SubtitleFormat::Scc => crate::scc::parse_scc(&read()?).map(SourceCues::Plain)?,
-        _ => SourceCues::Plain(parse_srt(&read()?)),
-    };
-    Ok(ParsedCues {
-        cues,
-        dropped_override_tags: Vec::new(),
-    })
 }
 
 pub fn read_subtitle_cues(
@@ -262,17 +235,13 @@ pub fn read_subtitle_cues(
             dropped_override_tags: Vec::new(),
         });
     }
-    let parsed = parse_source_cues(input, source_format)?;
-    let cues = match parsed.cues {
-        SourceCues::Styled(cues) => to_srt_cues(&cues),
-        SourceCues::Plain(cues) => cues,
-    };
+    let parsed = load_styled_cues(input, fps)?;
     Ok(ParsedCues {
-        cues: cues
+        cues: to_srt_cues(&parsed.cues)
             .iter()
             .map(|cue| TimedTextCue::from_text(cue.start_ms, cue.end_ms, &cue.text))
             .collect(),
-        dropped_override_tags: parsed.dropped_override_tags,
+        dropped_override_tags: parsed.warnings,
     })
 }
 
@@ -507,6 +476,13 @@ fn render_runs(runs: &[StyledRun]) -> String {
                 c.r, c.g, c.b, c.a
             ));
         }
+        // ttml reads a percent font size against the parent element's size
+        if let Some(scale) = run.font_scale {
+            styles.push(format!(
+                r#"tts:fontSize="{:.0}%""#,
+                scale * PERCENT_OF_A_WHOLE
+            ));
+        }
         if styles.is_empty() {
             out.push_str(&text);
         } else {
@@ -529,6 +505,37 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_ass_size_override_becomes_a_relative_ttml_font_size() {
+        let dir = tempfile::tempdir().unwrap();
+        let input = dir.path().join("sized.ass");
+        let output = dir.path().join("sized.ttml");
+        std::fs::write(
+            &input,
+            "[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\n\
+             Format: Name, Fontname, Fontsize, PrimaryColour, Bold, Italic, Underline, Alignment\n\
+             Style: Default,Arial,40,&H00FFFFFF,0,0,0,2\n\n[Events]\n\
+             Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n\
+             Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,small {\\fs60}large\n",
+        )
+        .unwrap();
+        convert_subtitles(
+            &input,
+            &output,
+            SubtitleFormat::ImscTtml,
+            &TextAppearance::default(),
+            None,
+            24.0,
+        )
+        .unwrap();
+        let ttml = std::fs::read_to_string(output).unwrap();
+        assert!(
+            ttml.contains(r#"tts:fontSize="150%">large</span>"#),
+            "ttml: {ttml}"
+        );
+        assert_eq!(ttml.matches("tts:fontSize").count(), 1, "ttml: {ttml}");
+    }
+
+    #[test]
     fn test_format_ttml_time() {
         assert_eq!(format_ttml_time(3_723_456), "01:02:03.456");
     }
@@ -549,10 +556,15 @@ mod tests {
             SubtitleFormat::ImscTtml,
             &TextAppearance::default(),
             None,
+            24.0,
         )
         .unwrap();
         let ttml = std::fs::read_to_string(output).unwrap();
-        assert!(ttml.contains(r#"<p begin="00:00:01.000" end="00:00:04.000">Hello world</p>"#));
+        assert!(
+            ttml.contains(
+                r#"<p begin="00:00:01.000" end="00:00:04.000" region="r0">Hello world</p>"#
+            )
+        );
         assert!(ttml.contains("Second cue"));
         assert!(
             root_element(&ttml).contains(&format!(r#"ttp:profile="{IMSC_TEXT_PROFILE}""#)),
@@ -584,6 +596,7 @@ mod tests {
             SubtitleFormat::ImscTtml,
             &TextAppearance::default(),
             None,
+            24.0,
         )
         .unwrap();
         let ttml = std::fs::read_to_string(output).unwrap();
@@ -605,6 +618,7 @@ mod tests {
             SubtitleFormat::ImscTtml,
             &TextAppearance::default(),
             None,
+            24.0,
         )
         .unwrap();
 
@@ -635,6 +649,7 @@ Dialogue: 0,0:00:04.00,0:00:05.00,Top,,0,0,0,,{\\an9}corner\n",
             SubtitleFormat::ImscTtml,
             &TextAppearance::default(),
             None,
+            24.0,
         )
         .unwrap();
         let ttml = std::fs::read_to_string(output).unwrap();
@@ -676,6 +691,7 @@ Dialogue: 0,0:00:01.00,0:00:03.50,Default,,0,0,0,,hello\n",
             SubtitleFormat::Srt,
             &TextAppearance::default(),
             None,
+            24.0,
         )
         .unwrap();
         let ttml = std::fs::read_to_string(output).unwrap();
@@ -714,6 +730,7 @@ Dialogue: 0,0:00:01.00,0:00:03.50,Default,,0,0,0,,hello\n",
             SubtitleFormat::ImscTtml,
             &TextAppearance::default(),
             None,
+            24.0,
         )
         .unwrap();
         let ttml = std::fs::read_to_string(output).unwrap();
@@ -753,6 +770,7 @@ Dialogue: 0,0:00:01.00,0:00:03.50,Default,,0,0,0,,hello\n",
             SubtitleFormat::ImscTtml,
             &TextAppearance::default(),
             None,
+            24.0,
         )
         .unwrap();
         let ttml = std::fs::read_to_string(output).unwrap();

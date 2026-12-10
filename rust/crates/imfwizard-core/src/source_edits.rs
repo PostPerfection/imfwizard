@@ -395,6 +395,7 @@ pub fn apply_source_edits(
                 path,
                 &work_dir.join(format!("{CONVERTED_SUBTITLE_PREFIX}{index}.ttml")),
                 source.timed_text_language.as_deref(),
+                f64::from(fps_num) / f64::from(fps_den),
             )
         })
         .collect::<Result<Vec<_>, String>>()?;

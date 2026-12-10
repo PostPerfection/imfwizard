@@ -109,6 +109,12 @@ The survey is under dcpwizard's DESIGN_TODO. The IMF-only items:
 - SDI monitoring output. It is the DeckLink output entry in postkit's DESIGN_TODO,
   on glass2glass DeckLink elements fed by the embedded preview.
 
+## Open: CinemaQuo ideas (2026-12-10)
+
+The survey is under dcpwizard's DESIGN_TODO. The GPU self-check, the creation
+receipt, the free-space check before each queued job and the GUI ideas apply here
+too. The tools for an existing package are DCP only.
+
 ## Deliberately skipped / standing limitations
 
 - SL (sign language) accessibility: a video-overlay track, not audio, so it gets no
@@ -131,11 +137,6 @@ has the entry).
 
 ## Open: smaller gaps in the source edits (2026-08-16)
 
-- Burn sources are narrower than dcpwizard's: SRT, ASS/SSA, SCC, FCPXML and
-  MKS/MKV, the formats there is a cue reader for. TTML/IMSC, the one `--subtitle`
-  packages, has no reader anywhere and is refused by name. PAC and Interop
-  DCSubtitle have postkit parsers, but imfwizard packages neither format, so
-  claiming them only for the burn would leave `subtitle-convert` behind.
 - The GUI applies one trim, delay, colour space, picture plan and audio map to
   every composition in a build, because they live in the shared Properties panel. Per-composition values
   would need them on the CPL tab instead. The batch delivery panel deliberately

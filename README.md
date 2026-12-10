@@ -18,7 +18,7 @@ video sources, image sequences, and WAV audio, conforming to SMPTE ST 2067 (App#
 ### Packaging & Wrapping
 - **Original Version IMP creation** from J2K + WAV
 - **TTML / IMSC subtitle** packaging as AS-02 timed text MXF
-- **Subtitle conversion** to IMSC/TTML from SRT, SCC (CEA-608 pop-on captions), ASS/SSA, FCPXML, and MKS (Matroska); ASS/FCPXML/MKS keep styling and placement (italic/bold/underline/colour, alignment, position) in the TTML output
+- **Subtitle conversion** to IMSC/TTML from SRT, WebVTT, ASS/SSA, PAC, EBU STL, Spruce STL, SCC (CEA-608 pop-on captions), FCPXML and MKS (Matroska). Every format but SCC keeps the styling it carries (italic/bold/underline/colour, size) and its vertical placement in the TTML output. Text files in any charset are read, not only UTF-8
 - **App 2E picture essence**, the codestreams declare an IMF JPEG 2000 profile (RSIZ 0x0400 to 0x09ff, the profile the raster picks with the levels its rate and bitrate ask for) and carry 12-bit RGB 4:4:4. The picture MXF signals ColorPrimaries and TransferCharacteristic on its RGBA essence descriptor, Rec.709 without `--hdr` and the preset's PQ or HLG transfer with it
 - **AS-02 MXF wrapping** (SMPTE 2067-5), CPL/PKL/AssetMap generation
 - **SHA-1 hashing** of every PKL asset, written as base64
@@ -30,7 +30,7 @@ video sources, image sequences, and WAV audio, conforming to SMPTE ST 2067 (App#
 - **CPU encoding** on all available cores. GPU encoding needs Grok's accelerator plugin, a commercial product sold separately, see [GPU builds](#gpu-builds)
 - **Video transcoding via ffmpeg** (`transcode`, pick the output codec, e.g. libx264/prores). `--progress` prints `progress transcode <done> <total>` lines to stderr, in microseconds of the input
 - **ProRes encoding** (`prores`), encode a video file or a directory of numbered frames (at the frame rate `--fps-num` and `--fps-den` name, required for one since stills carry no rate) to a ProRes .mov master, or export an IMP as a ProRes 4444 delivery master fitted into a named cinema container
-- **Burn-in during the encode**, `create --burn-subtitle <file>` (+ `--burn-subtitle-font <ttf/otf>`) draws the cues into the picture as it encodes, so a burnt master costs one generation rather than two. Reads SRT, ASS/SSA, SCC, FCPXML and MKS/MKV, and covers video, image sequences and held stills. Burnt text is part of the image and registers no timed-text track, the same file cannot be both, and burning onto a J2K directory is refused
+- **Burn-in during the encode**, `create --burn-subtitle <file>` (+ `--burn-subtitle-font <ttf/otf>`) draws the cues into the picture as it encodes, so a burnt master costs one generation rather than two. Reads SRT, WebVTT, ASS/SSA, PAC, EBU or Spruce STL, SCC, FCPXML and MKS/MKV, and covers video, image sequences and held stills. Burnt text is part of the image and registers no timed-text track, the same file cannot be both, and burning onto a J2K directory is refused
 - **Burn-in appearance**, `create --burn-font-size`, `--burn-colour`, `--burn-effect none|outline|shadow`, `--burn-effect-colour`, `--burn-outline-width`, `--burn-line-height`, `--burn-margin`, `--burn-x-scale`, `--burn-y-scale`, `--burn-fade-up` and `--burn-fade-down` set how the burnt text looks. A flag left out keeps the default, and any of them without `--burn-subtitle` is refused by name. The Properties panel carries all but the two scales
 - **Subtitle burn-in as a standalone pass**, `burn-in` renders SRT or ASS into video frames via ffmpeg, outside a package. `--progress` prints `progress burnin <done> <total>` lines to stderr
 - **Trim**, `create --trim-start` / `--trim-end` take frames (`48f`) or seconds (`2s`) off the head and tail; picture, sound and timed text move together, and cues outside the kept range are dropped or clamped
@@ -381,8 +381,8 @@ imfwizard create \
 ### Create an IMP with subtitles
 
 ```bash
-# --subtitle takes TTML or IMSC as is, and converts SRT, SCC, ASS/SSA, FCPXML or
-# MKS to IMSC on the way in. --subtitle-lang sets the converted document's xml:lang.
+# --subtitle takes TTML or IMSC as is, and converts SRT, WebVTT, ASS/SSA, PAC, EBU or
+# Spruce STL, SCC, FCPXML or MKS to IMSC on the way in. --subtitle-lang sets the converted document's xml:lang.
 imfwizard create \
   --title "My Film" \
   --video /path/to/j2k_frames/ \
@@ -596,8 +596,11 @@ imfwizard loudness in.wav --adjust-to -24 --true-peak -0.5 -o out.wav
 ### Convert subtitles to IMSC/TTML
 
 ```bash
-# SRT/SCC flatten to text; ASS/SSA, FCPXML, and MKS keep styling and placement
+# SCC flattens to text, every other format keeps its styling and placement
 imfwizard subtitle-convert -i subs.ass -o subs.ttml
+
+# Spruce STL counts frames, --fps (default 24) sets the rate
+imfwizard subtitle-convert -i subs.stl -o subs.ttml --fps 25
 
 # --font-size (percent of the frame height) and --colour (RRGGBB or RRGGBBAA)
 # are written as the document's default style, which a run carrying its own

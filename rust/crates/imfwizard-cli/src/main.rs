@@ -530,8 +530,8 @@ static BURN_MARGIN_HELP: std::sync::LazyLock<String> = std::sync::LazyLock::new(
 /// the caller never names keeps the rasteriser's own default.
 #[derive(clap::Args)]
 struct BurnArguments {
-    /// Subtitle file rendered into the picture during the encode (SRT, ASS,
-    /// SCC, FCPXML or MKS). Burnt-in text is part of the image and registers
+    /// Subtitle file rendered into the picture during the encode (SRT, WebVTT,
+    /// ASS, PAC, EBU or Spruce STL, SCC, FCPXML or MKS). Burnt-in text is part of the image and registers
     /// no timed-text track.
     #[arg(long = "burn-subtitle")]
     burn_subtitle: Option<String>,
@@ -884,7 +884,8 @@ struct CreateArguments {
     soundfield: Box<SoundfieldArguments>,
 
     /// Subtitle file to package (repeatable): TTML/IMSC is wrapped as given,
-    /// SRT, SCC, ASS/SSA, FCPXML and MKS are converted to IMSC first
+    /// SRT, WebVTT, ASS/SSA, PAC, EBU or Spruce STL, SCC, FCPXML and MKS are
+    /// converted to IMSC first
     #[arg(long = "subtitle")]
     subtitles: Vec<String>,
 
@@ -1031,6 +1032,10 @@ enum Commands {
         /// tts:color. A run that carries its own colour keeps it.
         #[arg(long = "colour")]
         colour: Option<String>,
+
+        /// Frame rate a Spruce STL input counts its frames at
+        #[arg(long, default_value_t = 24.0)]
+        fps: f64,
     },
 
     /// Extract HDR10+ metadata
@@ -2882,6 +2887,7 @@ fn run() {
             output,
             font_size,
             colour,
+            fps,
         } => {
             let appearance = imfwizard_core::subtitle_convert::TextAppearance {
                 font_size_percent: font_size,
@@ -2896,6 +2902,7 @@ fn run() {
                 imfwizard_core::subtitle_convert::SubtitleFormat::ImscTtml,
                 &appearance,
                 None,
+                fps,
             ) {
                 Ok(()) => println!("Converted to {}", output.display()),
                 Err(e) => {

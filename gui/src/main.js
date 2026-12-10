@@ -344,7 +344,7 @@ document.getElementById("import-audio")?.addEventListener("click", async () => {
 
 document.getElementById("import-subtitle")?.addEventListener("click", async () => {
   const path = await open({ directory: false, multiple: false,
-    filters: [{ name: 'Subtitle', extensions: ['xml','ttml','imsc','srt'] }, { name: 'All', extensions: ['*'] }]
+    filters: [{ name: 'Subtitle', extensions: ['xml','ttml','imsc','srt','vtt','webvtt','ass','ssa','pac','stl','scc','fcpxml','mks','mkv'] }, { name: 'All', extensions: ['*'] }]
   });
   if (path) importAssetFromPath(path, 'subtitle');
 });
@@ -696,7 +696,7 @@ document.getElementById("prop-browse-burn-subtitle")?.addEventListener("click", 
   const path = await open({
     directory: false, multiple: false,
     filters: [
-      { name: 'Subtitles', extensions: ['srt','ass','ssa','scc','fcpxml','mks','mkv'] },
+      { name: 'Subtitles', extensions: ['srt','vtt','webvtt','ass','ssa','pac','stl','scc','fcpxml','mks','mkv'] },
       { name: 'All', extensions: ['*'] }
     ]
   });

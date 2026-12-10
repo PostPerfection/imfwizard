@@ -46,7 +46,7 @@ fn ttml_is_refused_with_a_message_naming_what_to_pass_instead() {
 #[test]
 fn a_format_with_no_cue_reader_is_refused_by_extension() {
     let dir = tempfile::tempdir().unwrap();
-    for name in ["subs.vtt", "subs.stl", "subs.pac"] {
+    for name in ["subs.sbv", "subs.txt"] {
         let path = dir.path().join(name);
         std::fs::write(&path, "whatever").unwrap();
         let err =
@@ -93,7 +93,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\
 Dialogue: 0,0:00:01.00,0:00:03.50,Default,,0,0,0,,hello\n",
     )
     .unwrap();
-    let cues = imfwizard_core::subtitle_burn::load_styled_cues(&ass)
+    let cues = imfwizard_core::subtitle_burn::load_styled_cues(&ass, 24.0)
         .unwrap()
         .cues;
     assert_eq!(cues.len(), 1);

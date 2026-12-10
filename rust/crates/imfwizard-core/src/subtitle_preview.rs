@@ -1,12 +1,15 @@
 //! The subtitle file the embedded preview hands mpv.
 //!
 //! libass reads SRT, ASS/SSA and WebVTT and nothing else, so the timed text an
-//! IMP packages is written out as SRT before the preview can show it. Times
-//! stay source-relative, which is what the preview plays.
+//! IMP packages is written out as SRT, and any other source as ASS, before the
+//! preview can show it. Times stay source-relative, which is what the preview
+//! plays.
 
 use std::path::{Path, PathBuf};
 
 use postkit::packaging::ImfTrackKind;
+use postkit::subtitle_formats::ass::format_ass;
+use postkit::subtitle_formats::load::load_styled_cues;
 
 use crate::source_edits::{TimedTextCue, read_timed_text_cues};
 
@@ -22,10 +25,11 @@ const MILLISECONDS_PER_SECOND: u64 = 1000;
 const SECONDS_PER_MINUTE: u64 = 60;
 const MINUTES_PER_HOUR: u64 = 60;
 
-/// A subtitle file the preview player can render, writing the packaged timed
-/// text out as SRT under `work_dir` when mpv cannot read it as it stands.
+/// A subtitle file the preview player can render. A file mpv reads is handed
+/// over as it stands, TTML/IMSC is written out as SRT and any other source as
+/// ASS, which keeps its styling and placement, under `work_dir`.
 ///
-/// `fps` reads the timed text's frame-form times; clock times need none.
+/// `fps` reads the frame-form times of TTML and the frame counts of Spruce STL.
 pub fn playable_subtitle_file(input: &Path, fps: f64, work_dir: &Path) -> Result<PathBuf, String> {
     let extension = input
         .extension()
@@ -36,27 +40,31 @@ pub fn playable_subtitle_file(input: &Path, fps: f64, work_dir: &Path) -> Result
         return Ok(input.to_path_buf());
     }
     if !TIMED_TEXT_EXTENSIONS.contains(&extension.as_str()) {
-        return Err(format!(
-            "{} is none of the subtitle formats the preview shows: {} or TTML/IMSC",
-            input.display(),
-            PLAYABLE_EXTENSIONS.join(", ")
-        ));
+        let cues = load_styled_cues(input, fps)?.cues;
+        let output = preview_path(input, work_dir, "ass")?;
+        std::fs::write(&output, format_ass(&cues)?)
+            .map_err(|e| format!("cannot write {}: {e}", output.display()))?;
+        return Ok(output);
     }
 
     let cues = read_timed_text_cues(input, fps)?;
     if cues.is_empty() {
         return Err(format!("no cues in {}", input.display()));
     }
+    let output = preview_path(input, work_dir, "srt")?;
+    std::fs::write(&output, srt_document(&cues))
+        .map_err(|e| format!("cannot write {}: {e}", output.display()))?;
+    Ok(output)
+}
+
+fn preview_path(input: &Path, work_dir: &Path, extension: &str) -> Result<PathBuf, String> {
     let stem = input
         .file_stem()
         .and_then(|s| s.to_str())
         .ok_or_else(|| format!("{} has no readable file name", input.display()))?;
     std::fs::create_dir_all(work_dir)
         .map_err(|e| format!("cannot create {}: {e}", work_dir.display()))?;
-    let output = work_dir.join(format!("{stem}.srt"));
-    std::fs::write(&output, srt_document(&cues))
-        .map_err(|e| format!("cannot write {}: {e}", output.display()))?;
-    Ok(output)
+    Ok(work_dir.join(format!("{stem}.{extension}")))
 }
 
 /// A subtitle file the preview player can render for a built IMP, unwrapping the
@@ -266,14 +274,32 @@ mod tests {
     }
 
     #[test]
-    fn a_format_with_no_cue_reader_names_what_the_preview_shows() {
+    fn a_styled_source_becomes_ass_that_keeps_its_bold() {
         let dir = tempfile::tempdir().unwrap();
-        let scc = dir.path().join("captions.scc");
-        std::fs::write(&scc, "Scenarist_SCC V1.0\n").unwrap();
+        let spruce = dir.path().join("cues.stl");
+        std::fs::write(&spruce, "00:00:01:00 , 00:00:02:12 , Some ^Bbold^B text\n").unwrap();
+        let work = dir.path().join("work");
 
-        let error =
-            playable_subtitle_file(&scc, FPS, &dir.path().join("work")).expect_err("no reader");
+        let output = playable_subtitle_file(&spruce, FPS, &work).unwrap();
 
-        assert!(error.contains("TTML/IMSC"), "got: {error}");
+        assert_eq!(output, work.join("cues.ass"));
+        let cues = load_styled_cues(&output, FPS).unwrap().cues;
+        assert_eq!((cues[0].start_ms, cues[0].end_ms), (1_000, 2_500));
+        let bold: Vec<&str> = cues[0]
+            .runs
+            .iter()
+            .filter(|run| run.bold)
+            .map(|run| run.text.as_str())
+            .collect();
+        assert_eq!(bold, vec!["bold"]);
+    }
+
+    #[test]
+    fn a_format_with_no_cue_reader_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let sbv = dir.path().join("captions.sbv");
+        std::fs::write(&sbv, "0:00:01.000,0:00:02.000\nhi\n").unwrap();
+
+        playable_subtitle_file(&sbv, FPS, &dir.path().join("work")).expect_err("no reader");
     }
 }

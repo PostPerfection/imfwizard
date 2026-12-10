@@ -138,7 +138,7 @@ fn probe_hint_facts(plan: &CreatePlan) -> HintFacts {
         }
     }
     if let Some(burn) = &plan.burn_subtitle
-        && let Ok(parsed) = crate::subtitle_burn::load_styled_cues(burn)
+        && let Ok(parsed) = crate::subtitle_burn::load_styled_cues(burn, fps)
     {
         dropped_override_tag_messages.extend(
             parsed
