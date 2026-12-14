@@ -25,3 +25,10 @@ uuid = { version = "1", features = ["v4"] }
 [patch."https://github.com/PostPerfection/postkit.git"]
 postkit = { path = "../extern/postkit" }
 
+
+# bindgen in the ffmpeg-sys-next build script overflows the stack on Windows when unoptimised
+[profile.dev.build-override]
+opt-level = 1
+
+[profile.release.build-override]
+opt-level = 1
