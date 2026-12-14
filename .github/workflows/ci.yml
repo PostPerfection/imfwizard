@@ -71,9 +71,9 @@ jobs:
           # the libxml2 tools feature installs xmllint.exe here
           echo "C:/vcpkg/installed/x64-windows/tools/libxml2" >> $GITHUB_PATH
 
-      - uses: PostPerfection/ffmpeg-mpv-builds@v1.0.0
+      - uses: PostPerfection/ffmpeg-mpv-builds@v2.0.0
         with:
-          release: v1.0.0
+          release: v2.0.0
 
       - name: Install ffmpeg (Linux)
         if: runner.os == 'Linux'
@@ -297,9 +297,9 @@ jobs:
           sudo apt-get -o Acquire::Retries=5 update
           sudo apt-get -o Acquire::Retries=5 install -y pkg-config libxml2-dev libssl-dev libxerces-c-dev libasound2-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev xvfb xdotool webkit2gtk-driver
 
-      - uses: PostPerfection/ffmpeg-mpv-builds@v1.0.0
+      - uses: PostPerfection/ffmpeg-mpv-builds@v2.0.0
         with:
-          release: v1.0.0
+          release: v2.0.0
 
       - name: Install ffmpeg (Linux)
         if: runner.os == 'Linux'

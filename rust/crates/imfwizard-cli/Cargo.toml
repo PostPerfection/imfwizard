@@ -47,13 +47,13 @@ replaces = "imf-wizard"
 assets = [
     ["target/release/imfwizard", "usr/bin/", "755"],
     ["target/release/libgrokj2k.so.3", "usr/lib/imfwizard/", "644"],
-    # sonames of the ffmpeg-mpv-builds v1.0.0 release the workflows pin
-    ["target/release/libavcodec.so.62", "usr/lib/imfwizard/", "644"],
-    ["target/release/libavfilter.so.11", "usr/lib/imfwizard/", "644"],
-    ["target/release/libavformat.so.62", "usr/lib/imfwizard/", "644"],
-    ["target/release/libavutil.so.60", "usr/lib/imfwizard/", "644"],
-    ["target/release/libswresample.so.6", "usr/lib/imfwizard/", "644"],
-    ["target/release/libswscale.so.9", "usr/lib/imfwizard/", "644"],
+    # sonames of the ffmpeg-mpv-builds v2.0.0 release the workflows pin
+    ["target/release/libavcodec.so.63", "usr/lib/imfwizard/", "644"],
+    ["target/release/libavfilter.so.12", "usr/lib/imfwizard/", "644"],
+    ["target/release/libavformat.so.63", "usr/lib/imfwizard/", "644"],
+    ["target/release/libavutil.so.61", "usr/lib/imfwizard/", "644"],
+    ["target/release/libswresample.so.7", "usr/lib/imfwizard/", "644"],
+    ["target/release/libswscale.so.10", "usr/lib/imfwizard/", "644"],
     ["../../../README.md", "usr/share/doc/imfwizard/README.md", "644"],
     ["../../../CHANGELOG.md", "usr/share/doc/imfwizard/CHANGELOG.md", "644"],
     ["../imfwizard-core/schemas/README.md", "usr/share/doc/imfwizard/SCHEMA-NOTICES.md", "644"],
