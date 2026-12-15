@@ -110,7 +110,7 @@ video sources, image sequences, and WAV audio, conforming to SMPTE ST 2067 (App#
 - **Keyboard shortcuts**, Ctrl+N/O/S/B/P/I, Ctrl+Shift+S (Save As), Ctrl+Shift+O (Open IMP), Ctrl+Shift+N (Create supplement), Ctrl+1..7 for the views in sidebar order, Ctrl+Shift+P/A/E/F for Play, Queue, Inspect and Reveal on a finished build, and Space/arrows/,/./Home/F during preview. Every button in a view has an Alt+letter, underlined while Alt is held and named in its tooltip. Alt letters don't work while a text field has focus, Escape leaves the field first. Ctrl+Enter runs the action of the focused section, Alt+Down in a path field opens its file dialog, and Alt+P opens the Project menu, where N, O, S and A run its items and the arrow keys pick a recent project. Ctrl+K opens the shortcut list, where clicking a shortcut rebinds it (Backspace clears, Escape cancels) and the rebindings are saved
 - **Progress bars**, real-time progress tracking for encode/wrap jobs
 - **IMP metadata editor**, edit CPL title/annotation
-- **Preview player** with timeline scrubber (click-to-seek, drag-to-scrub, timecode display). An IMP, a picture track file, a CPL or a directory of codestreams plays through Grok in process. A CPU worker pool handles the decode, the App 2E tone map and the gamut conversion. Image sequences play through mpv and everything else through glass2glass's g2g-player
+- **Preview player** with timeline scrubber (click-to-seek, drag-to-scrub, timecode display). An IMP, a picture track file, a CPL or a directory of codestreams plays through Grok in process. A CPU worker pool handles the decode, the App 2E tone map and the gamut conversion. Everything else, image sequences included, plays through glass2glass's g2g-player
 - **GPU encoding toggle**, only useful with the commercial Grok accelerator plugin
 - **Subtitle burn-in**, GUI for hardcoding subs into video
 - **Picture and audio controls**, per-side crop with an Auto-crop button, fill/deinterlace/denoise, rotate, flip and raster in the Picture section, and in the Audio section a channel mapping grid, gain, fades and a loudness target. Measure reads the source and delivered sound and draws the short-term loudness of the mix, with a checkbox to add each channel's curve and one to add each ticked channel's true peak, a readout of every curve where the pointer is, and Set gain to reach target fills the gain
@@ -160,7 +160,7 @@ The `.AppImage` carries libmpv as well, and runs ffmpeg, xmlsec1 and xmllint fro
 
 ### Install from source
 
-Every build, the CLI included, links the FFmpeg 9.1 LGPL libraries, and the desktop app also links libmpv. Both come from a [PostPerfection/ffmpeg-mpv-builds](https://github.com/PostPerfection/ffmpeg-mpv-builds/releases/tag/v2.0.0) release, v2.0.0 in CI. Unpack the archive for your platform, here to `/path/to/ffmpeg-mpv`. On Linux and macOS put its `lib/pkgconfig` first on `PKG_CONFIG_PATH`, on Windows set `FFMPEG_DIR` to it and `MPV_LIB_DIR` to its `lib`. On Ubuntu 24.04 install the packages its `ubuntu-24.04-runtime-packages.txt` lists. On a machine with a distro FFmpeg also set `FFMPEG_DIR` to it on Linux and macOS: the build scripts put `$FFMPEG_DIR/lib` first on the link path, ahead of `/usr/lib64`.
+Every build, the CLI included, links the FFmpeg 9.1 LGPL libraries from a [PostPerfection/ffmpeg-mpv-builds](https://github.com/PostPerfection/ffmpeg-mpv-builds/releases/tag/v2.0.0) release, v2.0.0 in CI. Unpack the archive for your platform, here to `/path/to/ffmpeg-mpv`. On Linux and macOS put its `lib/pkgconfig` first on `PKG_CONFIG_PATH`, on Windows set `FFMPEG_DIR` to it. On Ubuntu 24.04 install the packages its `ubuntu-24.04-runtime-packages.txt` lists. On a machine with a distro FFmpeg also set `FFMPEG_DIR` to it on Linux and macOS: the build scripts put `$FFMPEG_DIR/lib` first on the link path, ahead of `/usr/lib64`.
 
 Every build needs the [Grok](https://grok.rocks/) JPEG 2000 codec, since the picture encoder calls it in-process. Build and install it once, then put it on the pkg-config and loader paths:
 
@@ -222,7 +222,6 @@ vcpkg install libxml2 openssl xerces-c --triplet x64-windows
 $env:VCPKG_ROOT = "$env:VCPKG_INSTALLATION_ROOT"
 $env:CMAKE_TOOLCHAIN_FILE = "$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
 $env:FFMPEG_DIR = "C:\path\to\ffmpeg-mpv"
-$env:MPV_LIB_DIR = "C:\path\to\ffmpeg-mpv\lib"
 $env:PATH = "C:\path\to\ffmpeg-mpv\bin;$env:PATH"
 
 cd rust
@@ -241,8 +240,6 @@ cargo build --release
 | JRE + Photon jars | `validate --photon` (Netflix Photon) | `apt install default-jre`; then `scripts/fetch_photon.sh` |
 | `ascp` | Aspera FASP high-speed transfer | [IBM Aspera](https://www.ibm.com/aspera) |
 | AWS CLI | S3 upload | [docs.aws.amazon.com](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) |
-
-The desktop app plays image sequences through libmpv. Every desktop installer carries it, and a source build links the one in the ffmpeg-mpv archive.
 
 The desktop installers carry Photon 5.0.1 and its dependencies, the unmodified jars `scripts/fetch_photon.sh` downloads from Maven Central. The app runs Photon in the Validate view and after a build when a JRE is installed. Their licences:
 

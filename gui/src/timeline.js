@@ -279,7 +279,7 @@ export function startTimelinePolling() {
         updatePlayheadPosition();
       }
     } catch {
-      // mpv not running
+      // nothing loaded in the preview
     }
   }, 250);
 }

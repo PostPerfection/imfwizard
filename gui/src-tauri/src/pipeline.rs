@@ -961,7 +961,7 @@ pub async fn detect_source_crop(
 const PREVIEW_SUBTITLE_DIRECTORY: &str = "preview-subtitles";
 
 /// A subtitle file the preview player can render, converting the composition's
-/// timed text to SRT when mpv cannot read it as it stands.
+/// timed text to SRT when g2g-player cannot read it as it stands.
 ///
 /// `subtitle_path` is either that timed text or a built IMP directory, whose
 /// packaged timed text is unwrapped out of its AS-02 track file first. A package
@@ -1468,11 +1468,9 @@ fn run_job(app: &AppHandle, job: &JobConfig) -> Result<String, String> {
     )?));
 
     log_to(&log_file, "=== IMF Wizard Pipeline ===");
-    for component in guikit::component_versions::installed_components(
-        "IMF Wizard",
-        env!("CARGO_PKG_VERSION"),
-        &app.state::<guikit::preview::PreviewPlayer>(),
-    ) {
+    for component in
+        guikit::component_versions::installed_components("IMF Wizard", env!("CARGO_PKG_VERSION"))
+    {
         log_to(
             &log_file,
             &format!("{}: {}", component.name, component.version),

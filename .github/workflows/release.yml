@@ -463,14 +463,11 @@ jobs:
           Copy-Item "target/release/imfwizard.exe" "../gui/src-tauri/imfwizard-x86_64-pc-windows-msvc.exe"
 
       # tauri.windows.conf.json ships every dll staged here beside the installed exes
-      - name: Stage grok, FFmpeg, libmpv and VC++ runtime dlls (Windows)
+      - name: Stage grok, FFmpeg and VC++ runtime dlls (Windows)
         if: runner.os == 'Windows'
         run: |
           $searchDirectories = "$env:GITHUB_WORKSPACE/grok-install/bin", "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin", "$env:FFMPEG_MPV_DIR/bin"
           ./scripts/bundle-windows-cli-dlls.ps1 -Binary "gui/src-tauri/imfwizard-x86_64-pc-windows-msvc.exe" -SearchDirectories $searchDirectories
-          # libmpv is the one dll the gui imports that the sidecar does not
-          Copy-Item "$env:FFMPEG_MPV_DIR/bin/libmpv-2.dll" "gui/src-tauri/"
-          ./scripts/bundle-windows-cli-dlls.ps1 -Binary "gui/src-tauri/libmpv-2.dll" -SearchDirectories $searchDirectories
           Copy-Item "$env:FFMPEG_MPV_DIR/THIRD-PARTY-LICENSES" "gui/src-tauri/THIRD-PARTY-LICENSES-ffmpeg-mpv.txt"
 
       # the deb and rpm ship it through bundle.linux.*.files, the .app through bundle.macOS.frameworks
@@ -536,7 +533,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle=gui/src-tauri/target/release/bundle
-          bundled_libraries="libgrokj2k.so.3 libmpv.so.2 libavcodec.so.63"
+          bundled_libraries="libgrokj2k.so.3 libavcodec.so.63"
           licence=usr/share/doc/imfwizard/THIRD-PARTY-LICENSES-ffmpeg-mpv.txt
 
           check_binaries() {
@@ -556,11 +553,6 @@ jobs:
           if ! rpm -qpR "$rpm" | grep -qxF 'libass.so.9()(64bit)'
           then
             echo "the rpm does not require libass.so.9()(64bit)"
-            exit 1
-          fi
-          if rpm -qpR "$rpm" | grep -F mpv-libs
-          then
-            echo "the rpm still requires mpv-libs"
             exit 1
           fi
           rpm_paths=$(rpm -qpl "$rpm")
@@ -603,11 +595,6 @@ jobs:
           deb=$(realpath "$(find "$bundle/deb" -name '*.deb' -print -quit)")
           depends=$(dpkg-deb -f "$deb" Depends)
           echo "$depends"
-          if echo "$depends" | grep -F libmpv2
-          then
-            echo "the deb still depends on libmpv2"
-            exit 1
-          fi
           if ! echo "$depends" | grep -qF libass9
           then
             echo "the deb does not depend on libass9"
@@ -625,10 +612,7 @@ jobs:
           done
           sudo apt-get -o Acquire::Retries=5 install -y "$deb"
           check_binaries /usr/bin/imfwizard /usr/bin/imfwizard-gui
-          for library in libmpv.so.2 libavcodec.so.63
-          do
-            env -u LD_LIBRARY_PATH ldd /usr/bin/imfwizard-gui | grep -F "$library => /usr/bin/../lib/imfwizard/$library"
-          done
+          env -u LD_LIBRARY_PATH ldd /usr/bin/imfwizard-gui | grep -F "libavcodec.so.63 => /usr/bin/../lib/imfwizard/libavcodec.so.63"
           env -u LD_LIBRARY_PATH imfwizard --version
 
       # the bundler rewrites no load command, a missed relink shows up as a runner path
@@ -643,7 +627,7 @@ jobs:
             echo "no .app under gui/src-tauri/target/release/bundle/macos"
             exit 1
           fi
-          for path in Frameworks/libgrokj2k.3.dylib Frameworks/libmpv.2.dylib Frameworks/libavcodec.63.dylib Resources/THIRD-PARTY-LICENSES-ffmpeg-mpv.txt
+          for path in Frameworks/libgrokj2k.3.dylib Frameworks/libavcodec.63.dylib Resources/THIRD-PARTY-LICENSES-ffmpeg-mpv.txt
           do
             if [ ! -f "$app/Contents/$path" ]
             then
@@ -744,7 +728,7 @@ jobs:
           foreach ($dll in Get-ChildItem gui/src-tauri/*.dll) {
             if (-not (Test-Path (Join-Path $installDirectory $dll.Name))) { throw "the installer does not carry $($dll.Name)" }
           }
-          foreach ($file in "libmpv-2.dll", "avcodec-63.dll", "THIRD-PARTY-LICENSES-ffmpeg-mpv.txt") {
+          foreach ($file in "avcodec-63.dll", "THIRD-PARTY-LICENSES-ffmpeg-mpv.txt") {
             if (-not (Test-Path (Join-Path $installDirectory $file))) { throw "the installer does not carry $file" }
           }
           $runnerPath = $env:PATH
@@ -806,7 +790,7 @@ jobs:
           foreach ($dll in Get-ChildItem gui/src-tauri/*.dll) {
             if (-not (Test-Path (Join-Path $installDirectory $dll.Name))) { throw "the msi does not carry $($dll.Name)" }
           }
-          foreach ($file in "libmpv-2.dll", "avcodec-63.dll", "THIRD-PARTY-LICENSES-ffmpeg-mpv.txt") {
+          foreach ($file in "avcodec-63.dll", "THIRD-PARTY-LICENSES-ffmpeg-mpv.txt") {
             if (-not (Test-Path (Join-Path $installDirectory $file))) { throw "the msi does not carry $file" }
           }
           $runnerPath = $env:PATH

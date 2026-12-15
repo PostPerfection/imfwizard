@@ -19,7 +19,7 @@ Rules-Requires-Root: no
 Package: imfwizard
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Recommends: ffmpeg, mpv
+Recommends: ffmpeg
 Description: Interoperable Master Format (IMF) package creator
  IMF Wizard creates valid IMF packages (Interoperable Master Packages)
  from video sources, image sequences, and WAV audio, conforming to

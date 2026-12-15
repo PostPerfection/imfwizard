@@ -29,6 +29,7 @@
 - **A picture dropped on empty timeline track snaps**: it snaps to a clip edge or the playhead the way a dragged clip does.
 
 ### Changed
+- **Image sequences play through g2g-player, and the app no longer loads libmpv**: the preview plays image sequences through glass2glass's g2g-player, as it already played MP4 and ProRes. The Settings component list and the job log show g2g-player and its version where mpv was. The deb no longer recommends the mpv program.
 - **FFmpeg 9.1**: builds link and packages carry FFmpeg release/9.1 with the deckard-ffmpeg library patches from the ffmpeg-mpv-builds v2.0.0 release, in place of FFmpeg 8.1.3 from v1.0.0. The patches add AVX2 swscale and ProRes kernels and faster mov and matroska index loading.
 - **Preview plays the IMP beside the project**: with no asset or package picked, Preview plays the IMP named like the project file beside it, also one built outside the app. The Preview tooltip names what a press plays, such as `Preview the IMP Film` or `Preview clip.mov`.
 - **Grok 21**: the builds link grok v21.2.0, whose library is `libgrokj2k.so.3` on Linux and `libgrokj2k.3.dylib` on macOS. The packages carry and load it under that name, and the GPU build scripts look for it in a grok install.
@@ -52,6 +53,9 @@
 - **A timeline of Dolby Vision clips fills its light levels**: `create --timeline` and the desktop build of a longer timeline now read the RPU of every Dolby Vision clip when an HDR preset is set, as `--video` does, and write MaxCLL and MaxFALL into the CPL. Each is the highest the clips' RPUs give, a clip without an RPU adds nothing, `--max-cll` and `--max-fall` still win over the RPUs, and a profile 5 clip is refused by clip number and file name before anything is encoded. The CPL had no light levels.
 - **The clips of a timeline log to the job log**: the line naming each clip as its encode starts and the encoder's own messages now reach the desktop job log on a timeline built clip by clip, as they do on a single video build. They were missing from the job log.
 - **A timeline build probes its clips once**: the desktop app checks a timeline built clip by clip at submit and the build encodes from what that check found, where the build checked every clip again, reading each Dolby Vision clip's RPU a second time.
+
+### Removed
+- **`imfwizard preview`**: the subcommand started the mpv program on an IMP. The desktop app's preview plays an IMP.
 
 ## [1.5.2] - 2026-10-15
 

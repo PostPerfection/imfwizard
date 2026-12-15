@@ -1565,13 +1565,6 @@ enum Commands {
         band: String,
     },
 
-    /// Preview IMP via mpv
-    Preview {
-        /// IMP directory
-        #[arg(short, long)]
-        input: String,
-    },
-
     /// Check accessibility compliance or mix audio description with ducking
     #[command(name = "audio-desc", allow_negative_numbers = true)]
     AudioDesc {
@@ -3740,22 +3733,6 @@ fn run() {
             } else {
                 eprintln!("Error: {}", result.error);
                 std::process::exit(1);
-            }
-        }
-
-        Commands::Preview { input } => {
-            let player = postkit::mpv::MpvPlayer::new("imfwizard");
-            if let Err(e) = player.start_mpv() {
-                eprintln!("Error starting mpv: {e}");
-                std::process::exit(1);
-            }
-            if let Err(e) = player.load_package_dir(&input) {
-                eprintln!("Error loading package: {e}");
-                std::process::exit(1);
-            }
-            println!("Playing IMP: {input} (press q to quit)");
-            while player.is_alive() {
-                std::thread::sleep(std::time::Duration::from_millis(100));
             }
         }
 

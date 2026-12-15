@@ -671,7 +671,7 @@ def test_the_settings_page_lists_the_component_versions(window):
     )
     names = [name for name, _ in rows]
     versions = dict(rows)
-    assert names == ["IMF Wizard", "PostKit", "Grok", "Grok plugin", "FFmpeg", "mpv"]
+    assert names == ["IMF Wizard", "PostKit", "Grok", "Grok plugin", "FFmpeg", "g2g-player"]
     assert versions["IMF Wizard"] == package_version(REPOSITORY_ROOT / "gui/src-tauri/Cargo.toml")
     assert versions["PostKit"] == package_version(REPOSITORY_ROOT / "extern/postkit/Cargo.toml")
     for name, version in rows:
@@ -1461,7 +1461,7 @@ def test_the_timeline_editor_and_the_preview_follow_each_other(window, tmp_path)
         lambda: session.execute(PREVIEW_METADATA)["duration"] > 0,
         PREVIEW_TIMEOUT_SECONDS,
     )
-    # mpv plays on load, so the playhead only passes through halfway
+    # the preview plays on load, so the playhead only passes through halfway
     session.execute(PREVIEW_PLAY_PAUSE)
     wait_until(
         "the preview never paused",
@@ -1775,7 +1775,7 @@ RENDER_TIMEOUT_SECONDS = 300
 RENDERED_BASE_SECONDS = 4
 RENDERED_OVERLAY_START = "00:00:01:00"
 RENDERED_OVERLAY_START_SECONDS = 1
-RENDERED_STRETCHES_DIRECTORY = "cache/com.imfwizard.desktop/preview-timeline/timeline-stretches-mpv"
+RENDERED_STRETCHES_DIRECTORY = "cache/com.imfwizard.desktop/preview-timeline/timeline-stretches-g2g"
 
 
 def preview_position(session):

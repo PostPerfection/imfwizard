@@ -120,7 +120,7 @@ too. The tools for an existing package are DCP only.
 - SL (sign language) accessibility: a video-overlay track, not audio, so it gets no
   MCA audio descriptor. Composition-level LocaleList still carries languages.
 - Honest-scope tools: slate is a black text slate only, preview plays JPEG 2000
-  through grok and every other source through g2g-player or mpv (no thumbnails), partial-version
+  through grok and every other source through g2g-player (no thumbnails), partial-version
   copies files by CPL uuid (no reel logic), loudness measures and adjusts to a
   target (no other processing). Docs describe these as-is.
 
@@ -160,10 +160,9 @@ has the entry).
 - From the Storm DCP Studio survey (write-up and the DCP-only items in
   dcpwizard's DESIGN_TODO): the playback overlays, decode resolution control,
   player HUD, crop overlay and subtitle/CC toggles in guikit's preview header
-  are verified with the mpv CLI and not yet clicked through in the running
-  window, which is part of the GUI pass above. That pass owes both backends: an
-  IMP loads the grok player, an MP4 source loads mpv, and each draws the overlays
-  its own way.
+  are not yet clicked through in the running window, which is part of the GUI
+  pass above. That pass owes both backends: an IMP loads the grok player and an
+  MP4 source loads g2g-player.
 
 ## Open: DCP-o-matic hints not ported (2026-08-16)
 
