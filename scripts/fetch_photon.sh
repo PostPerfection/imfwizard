@@ -54,7 +54,7 @@ for entry in "${artifacts[@]}"; do
   fi
 
   echo "fetching $jar"
-  curl -sSfL -o "$destination/$jar.tmp" "$maven_central/$path"
+  curl -sSfL --retry 5 --retry-all-errors -o "$destination/$jar.tmp" "$maven_central/$path"
   actual=$(sha256 "$destination/$jar.tmp")
   if [ "$expected" != "$actual" ]; then
     rm -f "$destination/$jar.tmp"
