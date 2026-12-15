@@ -120,7 +120,7 @@ too. The tools for an existing package are DCP only.
 - SL (sign language) accessibility: a video-overlay track, not audio, so it gets no
   MCA audio descriptor. Composition-level LocaleList still carries languages.
 - Honest-scope tools: slate is a black text slate only, preview plays JPEG 2000
-  through grok and every other source through mpv (no thumbnails), partial-version
+  through grok and every other source through g2g-player or mpv (no thumbnails), partial-version
   copies files by CPL uuid (no reel logic), loudness measures and adjusts to a
   target (no other processing). Docs describe these as-is.
 
