@@ -18,6 +18,7 @@ import {
   TIMELINE_KIND_BY_ASSET_TYPE,
   clipIndexShowing as clipIndexShowingInTimeline,
   clipPreviewSubtitle,
+  clipUnprobed,
   emptyTimeline,
   ffprobeVideoInfo,
   firstSoundAsset,
@@ -33,7 +34,6 @@ import {
 } from "../../extern/guikit/src/composition-timeline.js";
 import {
   DURATION_SPEC,
-  clipUnprobed,
   compositionsRequest,
   durationFrames,
   everySingleClipProbed,
@@ -368,7 +368,15 @@ function importAssetFromPath(path, type) {
 
 // ffprobe reads 25 fps from a single image, which is no rate the still has
 async function probeImportedPicture(asset) {
-  const [length, info] = await Promise.all([probeSourceLength(asset), probeVideo(asset.path)]);
+  let length, info;
+  try {
+    [length, info] = await Promise.all([probeSourceLength(asset), probeVideo(asset.path)]);
+  } catch (error) {
+    if (!project.assets.includes(asset)) return;
+    takeAssetOut(asset);
+    tauriMessage(error.message, { title: `${asset.name} was not added`, kind: "error" });
+    return;
+  }
   const counted = length.kind === "counted";
   if (info) asset.meta = counted ? `${info.width}×${info.height} ${info.fps}` : `${info.width}×${info.height}`;
   if (info && counted) {
@@ -488,8 +496,9 @@ async function probeSourceLength(asset) {
   let length;
   try {
     length = await invoke("picture_source_length", { picture: asset.path });
-  } catch (error) {
-    setStatus(`Could not read the frame count of ${asset.name}: ${error}`);
+  } catch (cause) {
+    const error = new Error(`Could not read the length of ${asset.name}: ${cause}`);
+    setStatus(error.message);
     throw error;
   }
   if (length.kind === "still") asset.still = true;
@@ -770,9 +779,6 @@ document.getElementById("btn-open-imp")?.addEventListener("click", async () => {
 // === Preview ===
 const CROP_SIDES = ["left", "right", "top", "bottom"];
 
-const PREVIEW_LOAD_POLL_MILLISECONDS = 100;
-const PREVIEW_LOAD_POLL_ATTEMPTS = 30;
-
 // A preview opened while an earlier one's subtitle is still converting must not
 // be given that track.
 let previewGeneration = 0;
@@ -862,7 +868,7 @@ function previewSourcePicture(path, clipIndex = clipIndexShowing(path, null), { 
   previewedClipIndex = clipIndex;
   setPreviewCrop(previewShowsJobPicture ? currentCrop() : null);
   const subtitle = previewShowsJobPicture ? clipPreviewSubtitle(activeTimeline(), clipIndex) : null;
-  if (subtitle !== null) showPreviewSubtitle(assetPath(subtitle), generation);
+  if (subtitle !== null) showPreviewSubtitle(assetPath(subtitle), loaded, generation);
   return loaded;
 }
 
@@ -927,9 +933,9 @@ function previewBuiltPackage(outputDir) {
   const generation = previewGeneration;
   previewShowsJobPicture = false;
   previewedClipIndex = null;
-  previewDcp(outputDir);
+  const loaded = previewDcp(outputDir);
   setPreviewCrop(null);
-  showPreviewSubtitle(outputDir, generation);
+  showPreviewSubtitle(outputDir, loaded, generation);
 }
 
 function currentCrop() {
@@ -946,7 +952,7 @@ for (const side of CROP_SIDES) {
   });
 }
 
-async function showPreviewSubtitle(subtitlePath, generation) {
+async function showPreviewSubtitle(subtitlePath, loaded, generation) {
   let playable;
   try {
     playable = await invoke("subtitle_file_for_preview", {
@@ -959,17 +965,7 @@ async function showPreviewSubtitle(subtitlePath, generation) {
     return;
   }
   if (!playable) return;
-  const loaded = await previewClipLoaded();
-  if (loaded && generation === previewGeneration) setPreviewSubtitleFile(playable);
-}
-
-async function previewClipLoaded() {
-  for (let attempt = 0; attempt < PREVIEW_LOAD_POLL_ATTEMPTS; attempt++) {
-    const duration = await invoke("preview_get_duration").catch(() => 0);
-    if (duration > 0) return true;
-    await new Promise(resolve => setTimeout(resolve, PREVIEW_LOAD_POLL_MILLISECONDS));
-  }
-  return false;
+  if ((await loaded) && generation === previewGeneration) setPreviewSubtitleFile(playable);
 }
 
 // === Supplement ===
@@ -1209,6 +1205,14 @@ document.getElementById("btn-build")?.addEventListener("click", async () => {
   const anotherBuildInFlight = buildsInFlight.anyBuildInFlight();
 
   if (!hasPicture()) { tauriMessage("Import a video asset first"); return; }
+  if (project.compositions.some(({ timeline }) => timeline.clips.some(clipUnprobed))) {
+    try {
+      await probeUnprobedClips();
+    } catch (error) {
+      tauriMessage(error.message, { title: "Build failed", kind: "error" });
+      return;
+    }
+  }
 
   // re-derive an auto-filled output folder so it follows the current title
   const outputEl = document.getElementById("prop-output");
@@ -1879,16 +1883,20 @@ function showContextMenu(e, assetId) {
 
 document.addEventListener("click", () => { if (ctxMenu) ctxMenu.hidden = true; });
 
+function takeAssetOut(asset) {
+  project.assets = project.assets.filter(a => a !== asset);
+  if (selectedPreview?.kind === "source" && selectedPreview.path === asset.path) clearPreviewSelection();
+  for (const composition of project.compositions) composition.timeline = withoutAsset(composition.timeline, asset.id);
+  fillTimelineFromUnplacedAssets();
+  renderAssets();
+  showActiveTimeline();
+}
+
 async function removeAsset(assetId) {
   const asset = project.assets.find(a => a.id === assetId);
   if (!asset) return;
   if (!(await tauriConfirm(`Remove "${asset.name}" from project?`))) return;
-  project.assets = project.assets.filter(a => a.id !== assetId);
-  if (selectedPreview?.kind === "source" && selectedPreview.path === asset.path) clearPreviewSelection();
-  for (const composition of project.compositions) composition.timeline = withoutAsset(composition.timeline, assetId);
-  fillTimelineFromUnplacedAssets();
-  renderAssets();
-  showActiveTimeline();
+  takeAssetOut(asset);
 }
 
 ctxMenu?.querySelectorAll("button").forEach(btn => {

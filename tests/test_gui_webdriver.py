@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from tauri_webdriver import CONFIRM_KEY, INPUT_SETTLE_SECONDS, POLL_SECONDS, Window, visible_windows, wait_until, xdotool
+from tauri_webdriver import CONFIRM_KEY, INPUT_SETTLE_SECONDS, POLL_SECONDS, Window, visible_windows, wait_until, window_name, xdotool
 
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_GUI_BINARY = REPOSITORY_ROOT / "gui/src-tauri/target/release/imfwizard-gui"
@@ -1123,6 +1123,26 @@ def turn_off_verify_after_build(window):
     )
     window.press("ctrl+1")
     wait_for_view(session, "view-project")
+
+
+UNREADABLE_VIDEO = "unreadable.mov"
+NOT_ADDED_TITLE = f"{UNREADABLE_VIDEO} was not added"
+
+
+def test_a_video_whose_length_cannot_be_read_is_not_added(window, tmp_path):
+    session = window.session
+    video = tmp_path / UNREADABLE_VIDEO
+    video.write_bytes(b"not a video")
+
+    choose_in_dialog(window, "#import-video", video)
+    wait_until(
+        "no dialog named the video that was not added",
+        lambda: NOT_ADDED_TITLE in {window_name(window_id) for window_id in visible_windows()},
+        IMPORT_TIMEOUT_SECONDS,
+    )
+    assert session.execute(ASSET_ID_NAMED, UNREADABLE_VIDEO) is None
+    assert session.execute(CLIP_TITLES) == []
+    assert status_text(session).startswith(f"Could not read the length of {UNREADABLE_VIDEO}: ")
 
 
 def test_two_clips_with_trims_and_a_segment_start_build_a_two_segment_imp(window, tmp_path):

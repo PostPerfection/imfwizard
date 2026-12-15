@@ -44,7 +44,7 @@ if [[ -f "${STAGED_PLUGIN}" ]]; then
     FILES+=("${STAGED_PLUGIN}")
 fi
 
-# the FFmpeg and mpv dylibs in Frameworks have @rpath install names
+# the FFmpeg dylibs in Frameworks have @rpath install names
 for executable in "${EXECUTABLES[@]}"
 do
     if ! otool -l "${executable}" | grep -qF "path ${FRAMEWORKS_RPATH} ("

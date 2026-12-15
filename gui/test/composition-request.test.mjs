@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { emptyTimeline, timelineWire } from '../../extern/guikit/src/composition-timeline.js';
+import { clipUnprobed, emptyTimeline, timelineWire } from '../../extern/guikit/src/composition-timeline.js';
 import {
-  clipUnprobed,
   compositionsRequest,
   durationFrames,
   everySingleClipProbed,

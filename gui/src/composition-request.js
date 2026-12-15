@@ -1,4 +1,4 @@
-import { assetPath, firstSoundAsset, timelineWire, withProbedFrames, withProbedStill } from "../../extern/guikit/src/composition-timeline.js";
+import { assetPath, clipUnprobed, firstSoundAsset, timelineWire, withProbedFrames, withProbedStill } from "../../extern/guikit/src/composition-timeline.js";
 import { setClipRange } from "../../extern/guikit/src/timeline-editor.js";
 
 const SECONDS_UNIT = "s";
@@ -20,11 +20,6 @@ export function durationFrames(spec, [numerator, denominator]) {
   const value = Number(spec.slice(0, -1));
   if (spec.slice(-1).toLowerCase() !== SECONDS_UNIT) return value;
   return Math.round((value * numerator) / denominator);
-}
-
-// a still has no source length to wait for
-export function clipUnprobed(clip) {
-  return !clip.still && clip.frames === 0;
 }
 
 const PROBED_TIMELINE = {
