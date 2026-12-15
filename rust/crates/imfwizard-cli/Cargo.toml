@@ -47,7 +47,7 @@ replaces = "imf-wizard"
 assets = [
     ["target/release/imfwizard", "usr/bin/", "755"],
     ["target/release/libgrokj2k.so.3", "usr/lib/imfwizard/", "644"],
-    # sonames of the ffmpeg-mpv-builds v2.0.0 release the workflows pin
+    # sonames of the ffmpeg-mpv-builds v3.0.0 release the workflows pin
     ["target/release/libavcodec.so.63", "usr/lib/imfwizard/", "644"],
     ["target/release/libavfilter.so.12", "usr/lib/imfwizard/", "644"],
     ["target/release/libavformat.so.63", "usr/lib/imfwizard/", "644"],

@@ -147,7 +147,7 @@ Download from the [GitHub Releases](https://github.com/PostPerfection/imfwizard/
 
 The CLI binary carries everything but the Grok JPEG 2000 codec, which it links dynamically. Every archive ships that library: `grokj2k.dll` beside the exe in the Windows zip, `libgrokj2k` in `lib/` beside the binary in the Linux and macOS tarballs, where the binary's rpath finds it. Extract and run, no loader path to set.
 
-The desktop packages carry libgrokj2k, libmpv and the FFmpeg libraries too, in `/usr/lib/imfwizard`. The package manager pulls in the rest: ffmpeg for video import, xmlsec1 and xmllint for verification, curl for webhook notifications.
+The desktop packages carry libgrokj2k and the FFmpeg libraries too, in `/usr/lib/imfwizard`. The package manager pulls in the rest: ffmpeg for video import, xmlsec1 and xmllint for verification, curl for webhook notifications.
 
 ```bash
 sudo apt install ./IMF.Wizard_*_amd64.deb     # Debian, Ubuntu
@@ -156,11 +156,11 @@ sudo dnf install ./IMF.Wizard-*.x86_64.rpm    # Fedora
 
 On Fedora, enable [RPM Fusion](https://rpmfusion.org/Configuration) first: ffmpeg comes from there. `dv-extract` and `dv-inject` need `dovi_tool` on the PATH, and `hdr10plus-extract` needs `hdr10plus_tool`, from their GitHub releases listed under runtime dependencies below.
 
-The `.AppImage` carries libmpv as well, and runs ffmpeg, xmlsec1 and xmllint from the PATH. The `.dmg` and the `.msi` carry libmpv too.
+The `.AppImage` runs ffmpeg, xmlsec1 and xmllint from the PATH.
 
 ### Install from source
 
-Every build, the CLI included, links the FFmpeg 9.1 LGPL libraries from a [PostPerfection/ffmpeg-mpv-builds](https://github.com/PostPerfection/ffmpeg-mpv-builds/releases/tag/v2.0.0) release, v2.0.0 in CI. Unpack the archive for your platform, here to `/path/to/ffmpeg-mpv`. On Linux and macOS put its `lib/pkgconfig` first on `PKG_CONFIG_PATH`, on Windows set `FFMPEG_DIR` to it. On Ubuntu 24.04 install the packages its `ubuntu-24.04-runtime-packages.txt` lists. On a machine with a distro FFmpeg also set `FFMPEG_DIR` to it on Linux and macOS: the build scripts put `$FFMPEG_DIR/lib` first on the link path, ahead of `/usr/lib64`.
+Every build, the CLI included, links the FFmpeg 9.1 LGPL libraries from a [PostPerfection/ffmpeg-mpv-builds](https://github.com/PostPerfection/ffmpeg-mpv-builds/releases/tag/v3.0.0) release, v3.0.0 in CI. Unpack the archive for your platform, here to `/path/to/ffmpeg-mpv`. On Linux and macOS put its `lib/pkgconfig` first on `PKG_CONFIG_PATH`, on Windows set `FFMPEG_DIR` to it. On Ubuntu 24.04 install the packages its `ubuntu-24.04-runtime-packages.txt` lists. On a machine with a distro FFmpeg also set `FFMPEG_DIR` to it on Linux and macOS: the build scripts put `$FFMPEG_DIR/lib` first on the link path, ahead of `/usr/lib64`.
 
 Every build needs the [Grok](https://grok.rocks/) JPEG 2000 codec, since the picture encoder calls it in-process. Build and install it once, then put it on the pkg-config and loader paths:
 

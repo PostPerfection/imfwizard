@@ -9,7 +9,8 @@
           "ffmpeg",
           "xmlsec1",
           "libxml2-utils",
-          "curl"
+          "curl",
+          "libasound2t64"
         ],
         "provides": [
           "imfwizard"
@@ -32,6 +33,7 @@
           "xmlsec1",
           "libxml2",
           "curl",
+          "libasound.so.2()(64bit)",
           "libcurl.so.4()(64bit)",
           "libtiff.so.6()(64bit)"
         ],

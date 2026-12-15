@@ -125,9 +125,9 @@ jobs:
           echo "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
           echo "CMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" >> $env:GITHUB_ENV
 
-      - uses: PostPerfection/ffmpeg-mpv-builds@v2.0.0
+      - uses: PostPerfection/ffmpeg-mpv-builds@v3.0.0
         with:
-          release: v2.0.0
+          release: v3.0.0
 
       - name: Setup grok
         uses: PostPerfection/setup-grok@v1.1.3
@@ -279,9 +279,9 @@ jobs:
           sudo apt-get -o Acquire::Retries=5 install -y pkg-config libxml2-dev libssl-dev libxerces-c-dev libasound2-dev patchelf
           cargo install cargo-deb
 
-      - uses: PostPerfection/ffmpeg-mpv-builds@v2.0.0
+      - uses: PostPerfection/ffmpeg-mpv-builds@v3.0.0
         with:
-          release: v2.0.0
+          release: v3.0.0
 
       - name: Setup grok
         uses: PostPerfection/setup-grok@v1.1.3
@@ -425,9 +425,9 @@ jobs:
           echo "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
           echo "CMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" >> $env:GITHUB_ENV
 
-      - uses: PostPerfection/ffmpeg-mpv-builds@v2.0.0
+      - uses: PostPerfection/ffmpeg-mpv-builds@v3.0.0
         with:
-          release: v2.0.0
+          release: v3.0.0
 
       - name: Setup grok
         uses: PostPerfection/setup-grok@v1.1.3
@@ -502,8 +502,8 @@ jobs:
           ls -la "$staging"
           echo "STAGED_HOMEBREW_LIBRARIES=$staging" >> "$GITHUB_ENV"
 
-      # adds the FFmpeg and libmpv libraries and their licence file to the deb, rpm and .app, and the Homebrew libraries to the .app
-      - name: Generate the FFmpeg and libmpv bundle config (Unix)
+      # adds the FFmpeg libraries and their licence file to the deb, rpm and .app, and the Homebrew libraries to the .app
+      - name: Generate the FFmpeg bundle config (Unix)
         if: runner.os != 'Windows'
         shell: bash
         run: |
@@ -550,11 +550,14 @@ jobs:
           rpm=$(find "$bundle/rpm" -name '*.rpm' ! -name '*.sig' -print -quit)
           rpm -qpl "$rpm"
           rpm -qpR "$rpm"
-          if ! rpm -qpR "$rpm" | grep -qxF 'libass.so.9()(64bit)'
-          then
-            echo "the rpm does not require libass.so.9()(64bit)"
-            exit 1
-          fi
+          for soname in libasound.so.2 libdav1d.so.7
+          do
+            if ! rpm -qpR "$rpm" | grep -qxF "$soname()(64bit)"
+            then
+              echo "the rpm does not require $soname()(64bit)"
+              exit 1
+            fi
+          done
           rpm_paths=$(rpm -qpl "$rpm")
           for path in $(printf '/usr/lib/imfwizard/%s ' $bundled_libraries) "/$licence"
           do
@@ -595,11 +598,14 @@ jobs:
           deb=$(realpath "$(find "$bundle/deb" -name '*.deb' -print -quit)")
           depends=$(dpkg-deb -f "$deb" Depends)
           echo "$depends"
-          if ! echo "$depends" | grep -qF libass9
-          then
-            echo "the deb does not depend on libass9"
-            exit 1
-          fi
+          for package in libasound2t64 libdav1d7
+          do
+            if ! echo "$depends" | grep -qF "$package"
+            then
+              echo "the deb does not depend on $package"
+              exit 1
+            fi
+          done
           dpkg-deb -c "$deb"
           deb_paths=$(dpkg-deb -c "$deb" | awk '{print $NF}' | sed 's|^\./||')
           for path in $(printf 'usr/lib/imfwizard/%s ' $bundled_libraries) "$licence"
