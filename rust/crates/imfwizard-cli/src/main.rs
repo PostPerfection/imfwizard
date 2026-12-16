@@ -2,6 +2,7 @@ use clap::{Parser, Subcommand};
 use imfwizard_core::prores::ContainerRaster;
 use postkit::ffmpeg_input::{FfmpegInput, frame_output};
 use postkit::frame_compare::ComparisonInput;
+use postkit::probe::{ffprobe_json, ffprobe_number};
 use postkit::restore::{RestoreSelection, TrackKind};
 use std::path::{Path, PathBuf};
 
@@ -4209,25 +4210,21 @@ fn run() {
             // accumulates over the program (e.g. an audio rate mismatch), which a
             // first-PTS-only check misses.
             let span = |stream: &str| -> Option<(f64, f64)> {
-                let out = std::process::Command::new("ffprobe")
-                    .args([
-                        "-v",
-                        "quiet",
+                let probed = ffprobe_json(
+                    std::path::Path::new(&input),
+                    &[
                         "-select_streams",
                         stream,
                         "-show_entries",
                         "stream=start_time,duration",
-                        "-of",
-                        "csv=p=0",
-                        &input,
-                    ])
-                    .output()
-                    .ok()?;
-                let text = String::from_utf8_lossy(&out.stdout);
-                let mut it = text.lines().next()?.split(',');
-                let start = it.next()?.trim().parse::<f64>().ok()?;
-                let dur = it.next()?.trim().parse::<f64>().ok()?;
-                Some((start, dur))
+                    ],
+                )
+                .ok()?;
+                let stream = &probed["streams"][0];
+                Some((
+                    ffprobe_number(stream, "start_time")?,
+                    ffprobe_number(stream, "duration")?,
+                ))
             };
 
             println!("A/V sync analysis: {input}");

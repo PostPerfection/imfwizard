@@ -10,6 +10,7 @@
 //! them the other way round would cut a range that had not been aligned yet.
 
 use postkit::encode::{FrameRange, InputType};
+use postkit::probe::{ffprobe_json, ffprobe_number};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
 use quick_xml::writer::Writer;
@@ -156,19 +157,6 @@ fn trim_sample_frames(edits: &SourceEdits, sample_rate: u32, fps: f64) -> (u64, 
 
 /// Extensions the encoder enumerates as picture frames in a directory.
 const PICTURE_FRAME_EXTENSIONS: [&str; 7] = ["j2c", "j2k", "tif", "tiff", "dpx", "exr", "bmp"];
-
-/// What ffprobe is asked for to length a video: the stream's frame count, then
-/// the container duration for the sources that do not carry one.
-const FFPROBE_LENGTH_ARGUMENTS: [&str; 8] = [
-    "-v",
-    "error",
-    "-select_streams",
-    "v:0",
-    "-show_entries",
-    "stream=nb_frames:format=duration",
-    "-of",
-    "default=nw=1:nk=1",
-];
 
 /// Measure the source the edits will act on, before anything is encoded.
 ///
@@ -336,27 +324,21 @@ fn video_frame_count(picture: &Path, fps: f64) -> Result<u64, String> {
             picture.display()
         )
     };
-    let output = std::process::Command::new("ffprobe")
-        .args(FFPROBE_LENGTH_ARGUMENTS)
-        .arg(picture)
-        .output()
-        .map_err(|e| format!("cannot run ffprobe on {}: {e}", picture.display()))?;
-    if !output.status.success() {
-        return Err(unreadable());
-    }
-    let text = String::from_utf8_lossy(&output.stdout);
-    let mut lines = text.lines().map(str::trim);
-    let counted = lines
-        .next()
-        .and_then(|line| line.parse::<u64>().ok())
-        .filter(|frames| *frames > 0);
+    let probed = ffprobe_json(
+        picture,
+        &[
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=nb_frames:format=duration",
+        ],
+    )
+    .map_err(|_| unreadable())?;
+    let counted = ffprobe_number(&probed["streams"][0], "nb_frames").filter(|frames| *frames > 0);
     if let Some(frames) = counted {
         return Ok(frames);
     }
-    let seconds: f64 = lines
-        .next()
-        .and_then(|line| line.parse().ok())
-        .ok_or_else(unreadable)?;
+    let seconds: f64 = ffprobe_number(&probed["format"], "duration").ok_or_else(unreadable)?;
     Ok((seconds * fps).round() as u64)
 }
 
@@ -1583,6 +1565,26 @@ mod tests {
 
         let held = probe_source_facts(Some(&picture), Some(240), &[], 24, 1).unwrap();
         assert_eq!(held.picture.unwrap().frames, 240);
+    }
+
+    #[test]
+    fn the_plan_time_check_measures_a_transport_stream() {
+        let dir = tempfile::tempdir().unwrap();
+        let picture = dir.path().join("source.ts");
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-v", "error", "-f", "lavfi", "-i"])
+            .arg("testsrc2=size=64x48:rate=24:duration=1")
+            .args(["-c:v", "libx264"])
+            .arg(&picture)
+            .output()
+            .unwrap();
+        assert!(
+            made.status.success(),
+            "{}",
+            String::from_utf8_lossy(&made.stderr)
+        );
+        let measured = probe_source_facts(Some(&picture), None, &[], 24, 1).unwrap();
+        assert_eq!(measured.picture.unwrap().frames, 24);
     }
 
     #[test]
