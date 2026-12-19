@@ -74,7 +74,6 @@ export const PROJECT_FILE_MIGRATIONS = { 2: segmentsIntoTimeline, 3: clipsPlaced
 // [form key, control id, control property], keyed like the submit_job payload
 export const FORM_CONTROLS = [
   ["title", "prop-title", VALUE],
-  ["issuer", "prop-issuer", VALUE],
   ["deliveryPreset", "prop-preset", VALUE],
   ["contentKind", "prop-content-kind", VALUE],
   ["framerate", "prop-framerate", VALUE],
@@ -104,7 +103,6 @@ export const FORM_CONTROLS = [
   ["rotate", "prop-rotate", VALUE],
   ["flip", "prop-flip", VALUE],
   ["raster", "prop-raster", VALUE],
-  ["channels", "prop-channels", VALUE],
   ["audioDelayMs", "prop-audio-delay", VALUE],
   ["loudnessTarget", "prop-loudness", VALUE],
   ["truePeakCeiling", "prop-true-peak", VALUE],
@@ -124,7 +122,6 @@ export const TEXT_FIELDS = [
   "title",
   "name",
   "meta",
-  "issuer",
   "audioMap",
   "stillLength",
   "trimStart",

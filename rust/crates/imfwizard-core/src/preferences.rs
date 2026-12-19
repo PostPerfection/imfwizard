@@ -8,42 +8,14 @@ use std::path::{Path, PathBuf};
 
 pub const CURRENT_PREFERENCES_VERSION: u32 = 2;
 const FIRST_MIGRATION_VERSION: u32 = 2;
-const SNAKE_CASE_RENAMES: [(&str, &str); 14] = [
-    ("default_app_profile", "profile"),
-    ("creator_name", "creator"),
-    ("default_language", "language"),
-    ("preferred_encoder", "preferredEncoder"),
-    ("default_bandwidth_mbps", "bandwidth"),
-    ("default_colour_space", "colourspace"),
-    ("default_hdr_mode", "hdr"),
-    ("default_channel_config", "channelConfig"),
-    ("loudness_target_lufs", "loudnessTargetLufs"),
-    ("signing_certificate_path", "signingCert"),
-    ("signing_key_path", "signingKey"),
-    ("default_output_dir", "outputDir"),
-    ("naming_template", "namingTemplate"),
-    ("show_advanced_options", "showAdvancedOptions"),
-];
+const SNAKE_CASE_RENAMES: [(&str, &str); 1] = [("default_output_dir", "outputDir")];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Preferences {
     pub version: u32,
-    pub profile: String,
-    pub creator: String,
-    pub language: String,
-    pub preferred_encoder: String,
-    pub bandwidth: u32,
-    pub colourspace: String,
-    pub hdr: String,
-    pub channel_config: String,
-    pub loudness_target_lufs: f64,
-    pub signing_cert: String,
-    pub signing_key: String,
     pub output_dir: String,
-    pub naming_template: String,
     pub theme: String,
-    pub show_advanced_options: bool,
     pub show_hints_before_build: bool,
     pub verify_after_build: bool,
     pub gpu: bool,
@@ -59,21 +31,8 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             version: CURRENT_PREFERENCES_VERSION,
-            profile: "App2e".to_string(),
-            creator: String::new(),
-            language: "en".to_string(),
-            preferred_encoder: "grok".to_string(),
-            bandwidth: 250,
-            colourspace: "Rec.709".to_string(),
-            hdr: "SDR".to_string(),
-            channel_config: "5.1".to_string(),
-            loudness_target_lufs: -24.0,
-            signing_cert: String::new(),
-            signing_key: String::new(),
             output_dir: String::new(),
-            naming_template: String::new(),
             theme: "dark".to_string(),
-            show_advanced_options: false,
             show_hints_before_build: true,
             verify_after_build: true,
             gpu: false,
@@ -208,10 +167,6 @@ mod tests {
         let preferences = Preferences::default();
 
         assert_eq!(preferences.version, CURRENT_PREFERENCES_VERSION);
-        assert_eq!(preferences.profile, "App2e");
-        assert_eq!(preferences.bandwidth, 250);
-        assert_eq!(preferences.colourspace, "Rec.709");
-        assert_eq!(preferences.hdr, "SDR");
         assert!(preferences.show_hints_before_build);
         assert!(preferences.verify_after_build);
         assert!(!preferences.gpu);
@@ -221,14 +176,12 @@ mod tests {
     fn version_one_file_adds_auth_defaults_and_updates_version() {
         let directory = TempDir::new().unwrap();
         let path = directory.path().join("preferences.json");
-        let contents =
-            r#"{"version":1,"creator_name":"Studio","default_bandwidth_mbps":180,"gpu_device":-1}"#;
+        let contents = r#"{"version":1,"default_output_dir":"/out","gpu_device":-1}"#;
         postkit::preferences::write_preferences_file(&path, contents).unwrap();
 
         let preferences = load_preferences_from(&path).unwrap().unwrap();
 
-        assert_eq!(preferences.creator, "Studio");
-        assert_eq!(preferences.bandwidth, 180);
+        assert_eq!(preferences.output_dir, "/out");
         assert_eq!(preferences.gpu_license, "");
         assert_eq!(preferences.additional["gpu_device"], -1);
         assert_eq!(preferences.version, CURRENT_PREFERENCES_VERSION);
@@ -285,7 +238,7 @@ mod tests {
     fn newer_file_is_refused_until_reset() {
         let directory = TempDir::new().unwrap();
         let path = directory.path().join("preferences.json");
-        let contents = r#"{"version":99,"creator":"Future","futureField":true}"#;
+        let contents = r#"{"version":99,"outputDir":"/future","futureField":true}"#;
         postkit::preferences::write_preferences_file(&path, contents).unwrap();
 
         let error = load_preferences_from(&path).unwrap_err();
@@ -315,23 +268,10 @@ mod tests {
         assert_eq!(versions, expected);
     }
 
-    const EVERY_SNAKE_CASE_KEY: &str = r#""default_app_profile":"App2","creator_name":"Studio","default_language":"fr","preferred_encoder":"openjpeg","default_bandwidth_mbps":180,"default_colour_space":"Rec.2020","default_hdr_mode":"PQ","default_channel_config":"7.1","loudness_target_lufs":-23.0,"signing_certificate_path":"/keys/cert.pem","signing_key_path":"/keys/key.pem","default_output_dir":"/out","naming_template":"{title}","show_advanced_options":true"#;
+    const EVERY_SNAKE_CASE_KEY: &str = r#""default_output_dir":"/out""#;
 
     fn assert_every_snake_case_key_renamed(preferences: &Preferences, path: &Path) {
-        assert_eq!(preferences.profile, "App2");
-        assert_eq!(preferences.creator, "Studio");
-        assert_eq!(preferences.language, "fr");
-        assert_eq!(preferences.preferred_encoder, "openjpeg");
-        assert_eq!(preferences.bandwidth, 180);
-        assert_eq!(preferences.colourspace, "Rec.2020");
-        assert_eq!(preferences.hdr, "PQ");
-        assert_eq!(preferences.channel_config, "7.1");
-        assert_eq!(preferences.loudness_target_lufs, -23.0);
-        assert_eq!(preferences.signing_cert, "/keys/cert.pem");
-        assert_eq!(preferences.signing_key, "/keys/key.pem");
         assert_eq!(preferences.output_dir, "/out");
-        assert_eq!(preferences.naming_template, "{title}");
-        assert!(preferences.show_advanced_options);
         assert!(preferences.additional.is_empty());
 
         let saved = postkit::preferences::read_preferences_file(path)
@@ -343,8 +283,7 @@ mod tests {
             assert!(!saved.contains_key(snake_case_name), "{snake_case_name}");
             assert!(saved.contains_key(camel_case_name), "{camel_case_name}");
         }
-        assert_eq!(saved["creator"], "Studio");
-        assert_eq!(saved["signingCert"], "/keys/cert.pem");
+        assert_eq!(saved["outputDir"], "/out");
     }
 
     #[test]
@@ -375,13 +314,13 @@ mod tests {
     fn camel_case_key_wins_over_its_snake_case_name() {
         let directory = TempDir::new().unwrap();
         let path = directory.path().join("preferences.json");
-        let contents = r#"{"version":1,"creator_name":"Old","creator":"New"}"#;
+        let contents = r#"{"version":1,"default_output_dir":"/old","outputDir":"/new"}"#;
         postkit::preferences::write_preferences_file(&path, contents).unwrap();
 
         let preferences = load_preferences_from(&path).unwrap().unwrap();
 
-        assert_eq!(preferences.creator, "New");
-        assert!(!preferences.additional.contains_key("creator_name"));
+        assert_eq!(preferences.output_dir, "/new");
+        assert!(!preferences.additional.contains_key("default_output_dir"));
     }
 
     #[test]

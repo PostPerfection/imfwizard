@@ -28,6 +28,13 @@ fn component_versions() -> Vec<postkit::component_versions::ComponentVersion> {
     guikit::component_versions::installed_components("IMF Wizard", env!("CARGO_PKG_VERSION"))
 }
 
+#[tauri::command]
+fn delivery_preset_bitrate(name: String) -> Result<Option<f64>, String> {
+    let platform = imfwizard_core::profiles::platform_from_name(&name)
+        .ok_or_else(|| format!("unknown delivery preset '{name}'"))?;
+    Ok(imfwizard_core::profiles::profile_for(platform).bitrate_ceiling_mbps())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(target_os = "linux")]
@@ -97,6 +104,7 @@ pub fn run() {
             guikit::sound_file_levels::measure_sound_file,
             guikit::gpu::set_gpu,
             component_versions,
+            delivery_preset_bitrate,
             pipeline::validate_imp,
             guikit::launch_project::take_launch_project_path,
             preferences::load_preferences,

@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- **A manual**: `docs/manual.html`, linked from the README and the site, goes through each screen and gives the terminal command for the same job.
+- **Rec. 709, BT.1886 gamma 2.4 in the app**: Source Color Space offers the `rec1886` the CLI takes.
 - **`--source-colourspace rec1886`**: a BT.1886 grade is the Rec.709 an App 2E picture declares, so it is compressed untransformed like `rec709`.
 - **Burn-in refuses characters no font draws**: `create --burn-subtitle` and `--check` refuse cues with a character that neither the burn-in font nor any installed font has a glyph for, naming the characters and the first cue, instead of burning empty boxes. Subtitles that overlap in time get a hint that they draw over each other unless placed apart.
 - **More subtitle formats, with their styling**: `create --subtitle`, `--burn-subtitle`, `subtitle-convert`, the preview and the GUI pickers read WebVTT, PAC, EBU STL and Spruce STL beside SRT, ASS/SSA, SCC, FCPXML and MKS, through postkit's `load_styled_cues`. SRT and WebVTT keep their italic, bold, underline and colour tags, EBU STL its teletext colours and row, and ASS its colour and size overrides, in the IMSC output and the burn. Text files in any charset are read. Spruce STL counts frames, so `subtitle-convert --fps` sets its rate (default 24) and `create` uses the job's. The preview writes any source mpv cannot read as ASS, so the styling shows there too. Timeline clip subtitles can be any of these formats, and a TTML/IMSC clip subtitle is refused by name.
@@ -42,6 +44,11 @@
 - **`conform` builds through the timeline and writes it**: the plan is written as `timeline.json` beside the package, a clip per event with the media's own sound, and built through `create --timeline`'s path in one segment. The events' sound is now one sound track file the main audio track plays once, an event whose media is another size is fitted onto the first event's raster, and media with and without sound mix, where each was refused before. `conform_manifest.json` keeps its shape, every event naming the one sound track file. `cpl::write_sequenced_cpl` takes segments of picture, sound and timed text resources and writes them through postkit's `ImfCpl`, describing a track file once however many resources name it, in place of splicing its own XML into the SequenceList postkit left empty.
 
 ### Fixed
+- **Start Delivery queues a build per target**: it failed before queuing anything. Each target now builds at its delivery preset's bitrate, or at Bitrate from Properties for Disney+ and Archival, which state none, and Cinema is split into Cinema 2K and Cinema 4K.
+- **Delivery Preset sets the bitrate**: picking one fills Bitrate with the preset's figure and says so under the select. It changed nothing before. Typing a bitrate sets it back to Custom.
+- **Transcode writes the file it is given**: it passed a folder as the output and ignored Format and Bit Depth. It now takes an output file, whose extension sets the container, and a codec, as `transcode` does.
+- **Burn-In Subtitles takes a new output file**: the Output button opened a picker that only accepted an existing file.
+- **Save Metadata changes the title**: Content Title was written as the annotation, over the one typed. Save now runs `retitle` for the title and `metadata-edit` for the annotation and issuer, and writes only the fields that were edited.
 - **Sources with non-square pixels keep their shape on a named raster**: a 720x576 16:9 PAL or a 1440x1080 HDV source fitted onto a raster was sized by its stored pixels, so it came out squeezed. The fit and Fill crop now use the shape the source is shown at. Without a raster the picture keeps its stored pixels as before.
 - **Transport streams and `.mov` files with a timecode track are measured**: a `.ts`, and with ffprobe 9 a `.mov` with a timecode track, could not be read for its size, length or trim, because ffprobe listed the picture twice. One mono track of such a file was also read as two.
 - **A video whose length cannot be read is not added**: the app takes it out of the project and shows the reason in a dialog, such as ffprobe missing from the PATH. It used to stay as a clip of 0 frames, and the build failed with `the out point 0 is at or before the in point 0`. Build measures such clips from an older project file again, and shows the reason if that fails.
@@ -61,6 +68,7 @@
 - **A timeline build probes its clips once**: the desktop app checks a timeline built clip by clip at submit and the build encodes from what that check found, where the build checked every clip again, reading each Dolby Vision clip's RPU a second time.
 
 ### Removed
+- **App controls nothing read**: Issuer and Channels in Properties, Application Profile, Creator Name, Default Language, Bandwidth, Colour Space and the signing certificate and key in Settings, and Content Kind, Version Label and Locale in Metadata, with the preference fields behind them.
 - **`imfwizard preview`**: the subcommand started the mpv program on an IMP. The desktop app's preview plays an IMP.
 
 ## [1.5.2] - 2026-10-15

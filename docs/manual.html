@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMF Wizard manual</title>
+    <meta name="description" content="Build and validate an IMF App 2E package, edit its metadata, make a supplemental package, transcode, measure loudness, burn in subtitles, deliver to several platforms, convert to a DCP, and change the settings.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0D0D0D;
+            --card: #1E1E1E;
+            --border: #2A2A2A;
+            --accent: #A78BFA;
+            --text: #A1A1AA;
+            --heading: #FFFFFF;
+            --muted: #71717A;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.65;
+            -webkit-font-smoothing: antialiased;
+        }
+        nav {
+            border-bottom: 1px solid var(--border);
+            background: rgba(13, 13, 13, 0.9);
+        }
+        .nav-inner {
+            max-width: 740px;
+            margin: 0 auto;
+            padding: 18px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .nav-inner a { color: var(--heading); text-decoration: none; font-weight: 650; }
+        .nav-inner a.quiet { color: var(--text); font-weight: 500; font-size: 0.9rem; }
+        main { max-width: 740px; margin: 0 auto; padding: 48px 24px 80px; }
+        h1 { color: var(--heading); font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 12px; }
+        h2 { color: var(--heading); font-size: 1.35rem; font-weight: 650; margin: 2.4rem 0 0.7rem; }
+        h3 { color: var(--heading); font-size: 0.95rem; font-weight: 600; margin: 1.2rem 0 0.3rem; }
+        p { margin: 0.7rem 0; }
+        a { color: var(--accent); }
+        ol.contents { margin: 1.2rem 0 0; padding-left: 1.2rem; }
+        ol.contents li { margin: 0.25rem 0; }
+        main ol:not(.contents), main ul { margin: 0.6rem 0; padding-left: 1.3rem; }
+        main li { margin: 0.3rem 0; }
+        pre {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 16px;
+            overflow-x: auto;
+            margin: 0.9rem 0;
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+            font-size: 0.82rem;
+            line-height: 1.55;
+            color: #E4E4E7;
+        }
+        code {
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+            font-size: 0.88em;
+            color: #E4E4E7;
+        }
+        footer {
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.85rem;
+            text-align: center;
+            padding: 28px 24px 40px;
+        }
+        footer a { color: var(--accent); text-decoration: none; }
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-inner">
+        <a href="index.html">IMF Wizard</a>
+        <a class="quiet" href="index.html">Back</a>
+    </div>
+</nav>
+<main>
+    <h1>Manual</h1>
+    <p>The sidebar on the left switches between screens: Project, Timeline, Validate, Tools, Deliver, Jobs and Settings. You build an IMP on Project. It has Assets, Compositions and the Timeline on the left, and Properties, the build settings, on the right.</p>
+    <p>Each job below shows the app first, then the same job from a terminal where there is one.</p>
+    <ol class="contents">
+        <li><a href="#build">Build an IMP</a></li>
+        <li><a href="#timeline-edit">Edit the timeline</a></li>
+        <li><a href="#properties">Properties</a></li>
+        <li><a href="#preset">Delivery preset and bitrate</a></li>
+        <li><a href="#colour">Source colour space and HDR</a></li>
+        <li><a href="#picture">Crop, rotate and fit the picture</a></li>
+        <li><a href="#burn">Burn subtitles into the picture</a></li>
+        <li><a href="#sound">Sound</a></li>
+        <li><a href="#validate">Validate an IMP</a></li>
+        <li><a href="#metadata">Change the title, annotation or issuer</a></li>
+        <li><a href="#supplement">Make a supplemental IMP</a></li>
+        <li><a href="#segments">See the segments of a package</a></li>
+        <li><a href="#transcode">Transcode a video</a></li>
+        <li><a href="#loudness">Measure loudness</a></li>
+        <li><a href="#burnin">Burn subtitles into a video</a></li>
+        <li><a href="#analytics">See the bitrate of a package</a></li>
+        <li><a href="#deliver">Deliver to several platforms</a></li>
+        <li><a href="#dcp">Convert an IMP to a DCP</a></li>
+        <li><a href="#jobs">Follow the builds</a></li>
+        <li><a href="#keyboard">Use the keyboard</a></li>
+        <li><a href="#settings">Change the settings</a></li>
+        <li><a href="#more">More from a terminal</a></li>
+    </ol>
+
+    <h2 id="build">Build an IMP</h2>
+    <h3>In the app</h3>
+    <ol>
+        <li>Open Project. Drag your video onto Assets, or press + Video. For a folder of frames, press + Image sequence. It is placed on the Timeline.</li>
+        <li>If the sound is a separate file, press + Audio and pick the WAV. For subtitles, press + Subtitle.</li>
+        <li>In Properties, type a Content Title.</li>
+        <li>Under Output, pick a Directory. Leave it empty to build into a folder named after the title, inside Default Output Directory from Settings.</li>
+        <li>Press Build IMP.</li>
+    </ol>
+    <p>Progress shows in the bar at the bottom of the window and in Jobs. When the build finishes, that bar has Play, Queue, Inspect and Reveal. Inspect opens Validate on the new package and runs it. With Validate the package after building on in Settings, the build also validates the new package and writes the result to the job log.</p>
+    <p>If a setting looks wrong, the app shows a hint before it starts. Press Build anyway or Go back. Tick Don't show hints again to skip them from then on.</p>
+    <p>Every build also saves the project as a <code>.imfwizard</code> file beside the package. The Project menu has New, Open, Save, Save As and the recent projects. Open IMP opens a built package, and Preview plays it.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard create --title "My Film" --video movie.mov --audio mix.wav --output ./imp</pre>
+    <p>Add <code>--check</code> to see the hints without building.</p>
+
+    <h2 id="timeline-edit">Edit the timeline</h2>
+    <p>The Timeline, under Compositions, shows what goes into the composition from left to right. Layer 0 holds your clips one after another, and a gap on it builds as black and silence. Clips on the layers above show over layer 0, have an Opacity and no sound. Below them are the Sound and Timed Text tracks.</p>
+    <ul>
+        <li>Every video you import goes on the end of layer 0. Drag a clip along its row to move it, or onto another row to change its layer. Drop a video on the empty row at the top to start a new layer.</li>
+        <li>Click a clip to set its In and Out as timecodes in its own file, or from the preview's playhead.</li>
+        <li>The first WAV and the first subtitle cover the whole timeline. A WAV or subtitle dropped on a clip belongs to that clip only.</li>
+        <li>Split segment here starts a new CPL segment at the playhead. Click a marker to remove it.</li>
+        <li>Press + CPL to add a composition. Each one has its own timeline, and its tab picks which one the Timeline shows. A timeline with more than one clip, a layer or a segment start must be the only composition in its build.</li>
+    </ul>
+    <p>With one clip, Properties, Trim sets its In and Out for every composition. Trim and Still Length are off while any composition has more than one clip or a segment start, because the clips' In and Out set the length.</p>
+
+    <h2 id="properties">Properties</h2>
+    <p>Properties holds every build setting, in these groups:</p>
+    <ul>
+        <li>IMP: Content Title, Delivery Preset and Content Kind.</li>
+        <li>Output: the folder the IMP goes in.</li>
+        <li>Picture: Frame Rate, Source Color Space, HDR, Bitrate, Quality, Still Length, burn-in, crop, rotate, flip and Raster.</li>
+        <li>Audio: Delay, the channel map, loudness, gain and fades. See <a href="#sound">Sound</a>.</li>
+        <li>Trim: From Start and From End, as <code>48f</code> or <code>2s</code>.</li>
+    </ul>
+
+    <h2 id="preset">Delivery preset and bitrate</h2>
+    <h3>In the app</h3>
+    <p>Bitrate, under Picture, is the JPEG 2000 bitrate in Mbps. Picking a Delivery Preset sets Bitrate to that platform's figure, and the line under the preset says what it set. Netflix App#2E and HBO Max set 800 Mbps, Cinema 2K and Cinema 4K 250, and Broadcast 200. Disney+ and Archival state no bitrate, so Bitrate stays as it was. Typing in Bitrate sets the preset back to Custom.</p>
+    <p>Quality, in PSNR dB, encodes each frame to that quality instead of to a size. Bitrate is then the most a frame may take. Leave Quality blank to encode by bitrate only.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard create --title "My Film" --video movie.mov --output ./imp --profile netflix</pre>
+    <p><code>--bitrate</code> wins over the bitrate a preset carries. Without either, the encode runs at a 10:1 compression ratio. <code>imfwizard profiles</code> lists the presets.</p>
+
+    <h2 id="colour">Source colour space and HDR</h2>
+    <p>An App 2E picture carries Rec. 709 RGB. Source Color Space tells the build what the source carries:</p>
+    <ul>
+        <li>Rec. 709 is packaged as it is.</li>
+        <li>Rec. 709, BT.1886 gamma 2.4 is for a grade made on a BT.1886 monitor. It is also packaged as it is, because the package declares it the same way as Rec. 709.</li>
+        <li>P3-D65, Rec. 2020 and ARRI LogC are converted to Rec. 709 frame by frame.</li>
+    </ul>
+    <p>HDR packages the picture as ST 2067-21 PQ or HLG instead of SDR. A converting colour space together with HDR is refused, because the conversion lands on Rec. 709 SDR.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard create --title "My Film" --video movie.mov --output ./imp \
+  --source-colourspace rec1886</pre>
+    <p>For HDR, add <code>--hdr pq-bt2020</code>, <code>pq-p3d65</code> or <code>hlg-bt2020</code>.</p>
+
+    <h2 id="picture">Crop, rotate and fit the picture</h2>
+    <h3>In the app</h3>
+    <p>Under Picture:</p>
+    <ul>
+        <li>Crop cuts source pixels off each side, before any rotation. Auto-crop measures the black borders and fills Crop, counting anything darker than the black level as border.</li>
+        <li>Raster fits the picture into one of the App 2E rasters. Source keeps the source size.</li>
+        <li>Fill the raster crops to the raster's shape instead of adding black bars.</li>
+        <li>Deinterlace, Denoise, Rotate and Flip do what they say.</li>
+        <li>A source with non-square pixels, such as 16:9 PAL or HDV, is fitted by the shape it is shown at.</li>
+        <li>The line under Auto-crop shows the size the build will write.</li>
+    </ul>
+    <p>Still Length sets how long an imported still image lasts.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard create --title "My Film" --video letterboxed.mov --output ./imp \
+  --auto-crop --raster 1920x1080</pre>
+
+    <h2 id="burn">Burn subtitles into the picture</h2>
+    <h3>In the app</h3>
+    <ol>
+        <li>Under Picture, Burn subtitles into the picture, press … and pick the subtitle file. SRT, VTT, ASS, PAC, STL, SCC, FCPXML and MKS are read.</li>
+        <li>Pick a font, or leave it blank for a system font.</li>
+        <li>Change the look under Burn-in appearance and Burn-in effect if you need to. A blank field keeps its default.</li>
+    </ol>
+    <p>The subtitles are drawn into the picture during the encode.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard create --title "My Film" --video movie.mov --output ./imp \
+  --burn-subtitle subs.srt --burn-font-size 8 --burn-colour FFFF00</pre>
+
+    <h2 id="sound">Sound</h2>
+    <h3>The channel map</h3>
+    <p>Channel Map, under Audio, is a grid. Each row is a channel of your WAV, and each column a channel of the IMP. A cell holds the gain in dB for that route. Click an empty cell to route it at 0 dB, type a number such as -3 to make it quieter, and empty the cell to remove the route.</p>
+    <h3>Loudness</h3>
+    <ol>
+        <li>In Loudness target, type the level you want, such as <code>lufs=-23</code> or <code>leqm=85</code>.</li>
+        <li>Optionally press Measure. Source is the level of your sound now, and Delivered is the level the IMP will have. The graph shows the loudness of the mix over time. Tick a channel under it to add that channel's curve, and tick peaks to add each ticked channel's true peak. Point at the graph to read the values.</li>
+        <li>Build. The build brings the sound to the target.</li>
+    </ol>
+    <p>True-peak ceiling is -1 dBTP when left blank. To set the level by hand, type it in Gain. With a gain typed, the target is not applied. After a Measure, Set gain to reach target fills Gain for you.</p>
+    <p>Delay moves the sound later in ms, and a negative number moves it earlier. Fade in and Fade out are in seconds.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard create --title "My Film" --video movie.mov --audio stereo.wav --output ./imp \
+  --audio-map "1:L,2:R,1:C@-6"</pre>
+
+    <h2 id="validate">Validate an IMP</h2>
+    <h3>In the app</h3>
+    <ol>
+        <li>Open Validate and press Select IMP… to pick the package folder.</li>
+        <li>Press Validate.</li>
+    </ol>
+    <p>The box below lists the errors and warnings, and says whether the package passed.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard validate ./imp</pre>
+
+    <h2 id="metadata">Change the title, annotation or issuer</h2>
+    <h3>In the app</h3>
+    <ol>
+        <li>Open Validate and press Load IMP… under Metadata.</li>
+        <li>Edit Content Title, Annotation or Issuer.</li>
+        <li>Press Save Metadata.</li>
+    </ol>
+    <p>Only the fields you edited are written. The essence is not re-wrapped. The CPL gets a new composition id, so a supplemental IMP made from the old one no longer matches it. A signed package is written unsigned.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard retitle --imp ./imp --title "New Title"
+imfwizard metadata-edit --imp ./imp --annotation "Second pass" --issuer "My Studio"</pre>
+
+    <h2 id="supplement">Make a supplemental IMP</h2>
+    <p>A supplemental IMP replaces tracks of an existing package, the Original Version, and points at the rest.</p>
+    <h3>In the app</h3>
+    <ol>
+        <li>Press + Supplement, or open Timeline and scroll to Supplemental Version.</li>
+        <li>Pick the Original Version (OV) IMP and type a Content Title.</li>
+        <li>Pick a folder of J2K frames under Replace Video, a WAV under Replace Audio, or both.</li>
+        <li>Pick an Output Directory and press Create Supplement.</li>
+    </ol>
+    <h3>From a terminal</h3>
+<pre>imfwizard supplement --ov ./imp --title "My Film FR" --output ./imp-fr --replace fr.wav@audio</pre>
+    <p><code>--add fr.ttml@subtitle</code> adds a track instead of replacing one.</p>
+
+    <h2 id="segments">See the segments of a package</h2>
+    <p>Open IMP loads a built package. Timeline then shows its Picture, Sound and Timed Text tracks segment by segment, and Preview plays it. − and + zoom.</p>
+
+    <h2 id="transcode">Transcode a video</h2>
+    <h3>In the app</h3>
+    <ol>
+        <li>Open Tools. Under Transcode, pick the Input Video.</li>
+        <li>Under Output File, press … and name the new file. Its extension sets the container, such as <code>.mov</code> or <code>.mp4</code>.</li>
+        <li>Pick a Codec: H.264, H.265, ProRes or FFV1.</li>
+        <li>Press Transcode.</li>
+    </ol>
+    <p>The transcode runs through the ffmpeg on your system, so a codec it was built without fails with ffmpeg's message.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard transcode -i movie.mov -o movie-prores.mov --codec prores_ks</pre>
+
+    <h2 id="loudness">Measure loudness</h2>
+    <h3>In the app</h3>
+    <p>Open Tools. Under Loudness, pick an Audio File and press Measure.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard loudness mix.wav</pre>
+    <p><code>--adjust-to</code> with <code>-o</code> writes a WAV brought to a target.</p>
+
+    <h2 id="burnin">Burn subtitles into a video</h2>
+    <h3>In the app</h3>
+    <p>Open Tools. Under Burn-In Subtitles, pick the Video and the Subtitle file, press … under Output to name the new video, and press Burn In. To burn subtitles into an IMP's picture instead, see <a href="#burn">Burn subtitles into the picture</a>.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard burn-in -i movie.mov -s subs.srt -o movie-subtitled.mov</pre>
+
+    <h2 id="analytics">See the bitrate of a package</h2>
+    <h3>In the app</h3>
+    <p>Open Tools. Under Bitrate Analytics, pick an IMP or a folder of J2K frames and press Analyze.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard analytics --dir ./imp</pre>
+
+    <h2 id="deliver">Deliver to several platforms</h2>
+    <h3>In the app</h3>
+    <ol>
+        <li>Open Deliver. Under Batch Delivery, pick the Video Source and, if the sound is separate, the Audio File.</li>
+        <li>Type a Content Title and pick an Output Base Directory.</li>
+        <li>Tick the Targets.</li>
+        <li>Press Start Delivery.</li>
+    </ol>
+    <p>One build is queued per target, into a folder named after the target inside Output Base Directory, at the bitrate of that target's preset. Disney+ and Archival state no bitrate, so they use Bitrate from Properties. Frame Rate, Content Kind and Quality also come from Properties. The box lists each target with its bitrate, and Jobs shows the builds.</p>
+
+    <h2 id="dcp">Convert an IMP to a DCP</h2>
+    <h3>In the app</h3>
+    <p>Open Deliver. Under Convert to DCP, pick the Input IMP and an Output DCP Directory, optionally type a Content Title and pick a Content Kind, and press Convert to DCP. A blank title keeps the IMP's.</p>
+    <h3>From a terminal</h3>
+<pre>imfwizard to-dcp -i ./imp -o ./dcp -k feature</pre>
+
+    <h2 id="jobs">Follow the builds</h2>
+    <p>Jobs lists every build with its state and progress. Builds run one at a time, and a second Build IMP queues behind the first. The queue is kept across restarts. A build that was running when the app closed is listed as failed.</p>
+
+    <h2 id="keyboard">Use the keyboard</h2>
+    <ul>
+        <li>Ctrl+K lists every shortcut. Click one to change it.</li>
+        <li>Hold Alt to see each button's underlined letter, and press Alt with the letter. Press Escape first if a text field has focus.</li>
+        <li>Ctrl+1 to Ctrl+7 open the sidebar views from the top.</li>
+        <li>Ctrl+Enter runs the action of the focused section.</li>
+        <li>Alt+Down in a path field with a … button opens its file dialog.</li>
+        <li>Ctrl+B builds, Ctrl+P previews, Ctrl+I imports a video, Ctrl+Shift+O opens an IMP and Ctrl+Shift+N opens Supplemental Version.</li>
+        <li>Alt+P opens the Project menu: N, O, S and A are New, Open, Save and Save As.</li>
+        <li>After a build: Ctrl+Shift+P plays it, Ctrl+Shift+A queues it, Ctrl+Shift+E validates it and Ctrl+Shift+F shows its folder.</li>
+        <li>In the preview: Space plays and pauses, the arrows skip, comma and full stop step one frame, Home goes to the start and F goes full screen.</li>
+    </ul>
+
+    <h2 id="settings">Change the settings</h2>
+    <h3>In the app</h3>
+    <p>Open Settings, change what you need and press Save. Reset restores the defaults.</p>
+    <ul>
+        <li>Show hints before building turns the hints back on after Don't show hints again.</li>
+        <li>Report black and frozen runs while encoding reports black or frozen picture lasting two seconds or more.</li>
+        <li>Validate the package after building is on by default.</li>
+        <li>Encode on the GPU, Encode threads and Grok License apply to the terminal too. GPU encoding needs the Grok accelerator plugin.</li>
+        <li>Default Output Directory is used when Directory in Properties is empty. With both empty, the IMP goes in Documents, or the home folder if there is none.</li>
+        <li>Components lists the versions of the tools the app found.</li>
+    </ul>
+    <h3>From a terminal</h3>
+<pre>imfwizard preferences show
+imfwizard preferences set encode-threads 8</pre>
+
+    <h2 id="more">More from a terminal</h2>
+    <p><code>imfwizard --help</code> lists every command, and <code>imfwizard &lt;command&gt; --help</code> lists its flags. Some have no screen in the app:</p>
+    <ul>
+        <li>Packages: <code>info</code>, <code>compare</code>, <code>report</code>, <code>restore</code>, <code>partial-version</code>, <code>deliver</code>, <code>sign</code>, <code>verify-sig</code>.</li>
+        <li>Building: <code>watch</code>, <code>conform</code>, <code>trailer</code>, <code>slate</code>, <code>encode</code>, <code>export-frames</code>.</li>
+        <li>Picture and HDR: <code>colour</code>, <code>lut</code>, <code>aces</code>, <code>retime</code>, <code>prores</code>, <code>dcdm</code>, <code>watermark</code>, <code>frame-extract</code>, <code>hdr10-inject</code>, <code>hdr10plus-extract</code>, <code>hdr10plus-inject</code>, <code>dv-extract</code>, <code>dv-inject</code>, <code>dv-convert</code>.</li>
+        <li>Sound and subtitles: <code>atmos</code>, <code>mca</code>, <code>audio-desc</code>, <code>av-sync</code>, <code>subtitle-convert</code>.</li>
+        <li>Other: <code>compliance</code>, <code>annotate</code>, <code>hash</code>, <code>timecode</code>, <code>version</code>, <code>doctor</code>, <code>serve</code>, <code>completion</code>.</li>
+    </ul>
+
+</main>
+<footer>
+    <p><a href="index.html">IMF Wizard</a></p>
+</footer>
+</body>
+</html>

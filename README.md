@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/PostPerfection/imfwizard/actions/workflows/ci.yml/badge.svg)](https://github.com/PostPerfection/imfwizard/actions/workflows/ci.yml)
 
-[Documentation](https://postperfection.github.io/imfwizard/)
+[Documentation](https://postperfection.github.io/imfwizard/) · [Manual](https://postperfection.github.io/imfwizard/manual.html)
 
 Interoperable Master Format (IMF) package creator, CLI tool and desktop GUI. Written in Rust.
 

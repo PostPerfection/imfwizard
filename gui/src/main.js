@@ -2,7 +2,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Command } from "@tauri-apps/plugin-shell";
-import { open as _open, confirm as tauriConfirm, message as tauriMessage } from "@tauri-apps/plugin-dialog";
+import { open as _open, save, confirm as tauriConfirm, message as tauriMessage } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { join } from "@tauri-apps/api/path";
 import { initPreview, loadKeepingTransport, previewSeekOnceLoaded, previewFile, previewDcp, previewTimeline, cancelTimelineRender, watchPreviewTimelinePosition, stopPreview, PREVIEW_SHORTCUTS, isPreviewVisible, setPreviewCrop, setPreviewSubtitleFile, watchPreviewShown } from "../../extern/guikit/src/preview.js";
@@ -134,14 +134,10 @@ initShortcuts({
 const PREFS_KEY = "imfwizard-preferences";
 const AUTOMATIC_ENCODE_THREADS = 0;
 const PREF_DEFAULTS = {
-  profile: "App2e", creator: "", language: "en",
-  bandwidth: 250, colourspace: "Rec.709",
-  signingCert: "", signingKey: "", outputDir: "",
+  outputDir: "",
   showHintsBeforeBuild: true, detectPictureFindings: false, verifyAfterBuild: true, gpu: false,
   gpuLicense: "", gpuRegistrationUrl: "", encodeThreads: AUTOMATIC_ENCODE_THREADS,
-  preferredEncoder: "grok", channelConfig: "5.1",
-  loudnessTargetLufs: -24, namingTemplate: "", theme: "dark",
-  showAdvancedOptions: false,
+  theme: "dark",
 };
 
 let currentPreferences = { ...PREF_DEFAULTS };
@@ -192,10 +188,6 @@ async function initializePreferences() {
 function loadSettings() {
   const prefs = getPrefs();
   const map = {
-    "set-profile": prefs.profile, "set-creator": prefs.creator,
-    "set-language": prefs.language, "set-bandwidth": prefs.bandwidth,
-    "set-colourspace": prefs.colourspace,
-    "set-signing-cert": prefs.signingCert, "set-signing-key": prefs.signingKey,
     "set-output-dir": prefs.outputDir,
     "set-encode-threads": prefs.encodeThreads || "",
   };
@@ -225,13 +217,6 @@ document.getElementById("settings-form")?.addEventListener("submit", async (e) =
   e.preventDefault();
   const prefs = {
     ...getPrefs(),
-    profile: document.getElementById("set-profile")?.value,
-    creator: document.getElementById("set-creator")?.value,
-    language: document.getElementById("set-language")?.value,
-    bandwidth: parseInt(document.getElementById("set-bandwidth")?.value) || 250,
-    colourspace: document.getElementById("set-colourspace")?.value,
-    signingCert: document.getElementById("set-signing-cert")?.value,
-    signingKey: document.getElementById("set-signing-key")?.value,
     outputDir: document.getElementById("set-output-dir")?.value,
     showHintsBeforeBuild: !!document.getElementById("set-show-hints")?.checked,
     detectPictureFindings: !!document.getElementById("set-detect-picture-findings")?.checked,
@@ -699,6 +684,28 @@ document.getElementById("prop-content-kind")?.addEventListener("change", (e) => 
 });
 
 renderCplTabs();
+
+// === Delivery preset ===
+const presetSelect = document.getElementById("prop-preset");
+const presetBitrateHint = document.getElementById("prop-preset-bitrate");
+
+presetSelect.addEventListener("change", async () => {
+  presetBitrateHint.textContent = "";
+  if (presetSelect.value === "custom") return;
+  const presetLabel = presetSelect.selectedOptions[0].textContent;
+  const mbps = await invoke("delivery_preset_bitrate", { name: presetSelect.value });
+  if (mbps === null) {
+    presetBitrateHint.textContent = `${presetLabel} states no bitrate, so Bitrate is unchanged.`;
+    return;
+  }
+  document.getElementById("prop-bandwidth").value = mbps;
+  presetBitrateHint.textContent = `${presetLabel} sets Bitrate to ${mbps} Mbps.`;
+});
+
+document.getElementById("prop-bandwidth").addEventListener("input", () => {
+  presetSelect.value = "custom";
+  presetBitrateHint.textContent = "";
+});
 
 // === Burn-in during the encode ===
 document.getElementById("prop-browse-burn-subtitle")?.addEventListener("click", async () => {
@@ -1404,16 +1411,16 @@ document.getElementById("tc-browse-input")?.addEventListener("click", async () =
   const f = await open({ directory: false }); if (f) { document.getElementById("tc-input").value = f; checkToolsReady(); }
 });
 document.getElementById("tc-browse-output")?.addEventListener("click", async () => {
-  const d = await open({ directory: true }); if (d) { document.getElementById("tc-output").value = d; checkToolsReady(); }
+  const f = await save(); if (f) { document.getElementById("tc-output").value = f; checkToolsReady(); }
 });
 
 document.getElementById("tc-start")?.addEventListener("click", async () => {
   const input = document.getElementById("tc-input").value;
   const output = document.getElementById("tc-output").value;
-  const format = document.getElementById("tc-format").value;
+  const codec = document.getElementById("tc-codec").value;
   const box = document.getElementById("tc-results");
   box.classList.add("visible"); box.textContent = "Transcoding...";
-  const args = ["transcode", "-i", input, "-o", output, "--progress"];
+  const args = ["transcode", "-i", input, "-o", output, "--codec", codec, "--progress"];
   const result = await runWithProgress(Command.sidecar("imfwizard", args), ({ text }) => { box.textContent = text; });
   box.textContent = result.code === 0 ? "✓ Done\n\n" + result.stdout : "✗ Failed\n\n" + (result.stderr || result.stdout);
 });
@@ -1435,7 +1442,7 @@ document.getElementById("bi-browse-subs")?.addEventListener("click", async () =>
   const f = await open({ directory: false }); if (f) { document.getElementById("bi-subs").value = f; checkToolsReady(); }
 });
 document.getElementById("bi-browse-output")?.addEventListener("click", async () => {
-  const f = await open({ directory: false }); if (f) { document.getElementById("bi-output").value = f; checkToolsReady(); }
+  const f = await save(); if (f) { document.getElementById("bi-output").value = f; checkToolsReady(); }
 });
 
 document.getElementById("bi-start")?.addEventListener("click", async () => {
@@ -1556,43 +1563,58 @@ document.getElementById("sup-create")?.addEventListener("click", async () => {
 
 // === Metadata ===
 let metaImpDir = null;
+let loadedMetadata = null;
+
+function typedMetadata() {
+  return {
+    title: document.getElementById("meta-title").value,
+    annotation: document.getElementById("meta-annotation").value,
+    issuer: document.getElementById("meta-issuer").value,
+  };
+}
+
 document.getElementById("meta-browse")?.addEventListener("click", async () => {
   const d = await open({ directory: true });
-  if (d) {
-    metaImpDir = d;
-    document.getElementById("meta-fields").style.display = "block";
-    setStatus("Loading metadata...");
-    const cmd = Command.sidecar("imfwizard", ["info", d]);
-    const result = await cmd.execute();
-    if (result.code === 0) {
-      try {
-        const info = JSON.parse(result.stdout);
-        document.getElementById("meta-title").value = info.title || "";
-        document.getElementById("meta-annotation").value = info.annotation || "";
-        document.getElementById("meta-issuer").value = info.issuer || "";
-        document.getElementById("meta-save").disabled = false;
-        setStatus("Metadata loaded");
-      } catch { setStatus("Could not parse metadata"); }
-    }
+  if (!d) return;
+  metaImpDir = d;
+  document.getElementById("meta-fields").style.display = "block";
+  setStatus("Loading metadata...");
+  const result = await Command.sidecar("imfwizard", ["info", d]).execute();
+  if (result.code !== 0) {
+    setStatus("✗ Could not load metadata: " + (result.stderr || result.stdout));
+    return;
   }
+  const info = JSON.parse(result.stdout);
+  document.getElementById("meta-title").value = info.title;
+  document.getElementById("meta-annotation").value = info.annotation;
+  document.getElementById("meta-issuer").value = info.issuer;
+  loadedMetadata = typedMetadata();
+  document.getElementById("meta-save").disabled = false;
+  setStatus("Metadata loaded");
 });
 
 document.getElementById("meta-save")?.addEventListener("click", async () => {
-  if (!metaImpDir) {
-    setStatus("Browse to an IMP first");
+  const typed = typedMetadata();
+  const runs = [];
+  if (typed.title !== loadedMetadata.title) runs.push(["retitle", "-i", metaImpDir, "-t", typed.title]);
+  const annotationArgs = [];
+  if (typed.annotation !== loadedMetadata.annotation) annotationArgs.push("-a", typed.annotation);
+  if (typed.issuer !== loadedMetadata.issuer) annotationArgs.push("--issuer", typed.issuer);
+  if (annotationArgs.length) runs.push(["metadata-edit", "-i", metaImpDir, ...annotationArgs]);
+  if (!runs.length) {
+    setStatus("Nothing changed");
     return;
   }
-  const title = document.getElementById("meta-title").value;
-  const annotation = document.getElementById("meta-annotation").value;
-  const issuer = document.getElementById("meta-issuer").value;
-  const args = ["metadata-edit", "-i", metaImpDir];
-  if (title) args.push("-t", title);
-  if (annotation) args.push("-a", annotation);
-  if (issuer) args.push("--issuer", issuer);
   setStatus("Saving metadata...");
-  const cmd = Command.sidecar("imfwizard", args);
-  const result = await cmd.execute();
-  setStatus(result.code === 0 ? "✓ Metadata saved" : "✗ Failed: " + (result.stderr || result.stdout));
+  for (const args of runs) {
+    const result = await Command.sidecar("imfwizard", args).execute();
+    if (result.code !== 0) {
+      setStatus("✗ Failed: " + (result.stderr || result.stdout));
+      return;
+    }
+  }
+  loadedMetadata = typed;
+  setStatus("✓ Metadata saved");
 });
 
 // === Batch Delivery ===
@@ -1604,7 +1626,7 @@ document.getElementById("del-start")?.addEventListener("click", async () => {
   const box = document.getElementById("del-results");
   box.classList.add("visible");
 
-  const targets = [...document.querySelectorAll("#del-start")
+  const targets = [...document.getElementById("del-start")
     .closest("section")
     .querySelectorAll(".checkbox-group input:checked")]
     .map(cb => cb.value);
@@ -1615,9 +1637,12 @@ document.getElementById("del-start")?.addEventListener("click", async () => {
   }
 
   box.textContent = `Submitting ${targets.length} delivery job(s)...`;
+  const propertiesBitrate = parseInt(document.getElementById("prop-bandwidth")?.value) || 250;
   const jobIds = [];
+  const lines = [];
   for (const target of targets) {
     try {
+      const bandwidth = await invoke("delivery_preset_bitrate", { name: target }) ?? propertiesBitrate;
       // no dialog here: the panel picks its own source and queues a run per target
       const result = await invoke("submit_job", {
         videoPath: video,
@@ -1627,15 +1652,16 @@ document.getElementById("del-start")?.addEventListener("click", async () => {
         hintsAccepted: true,
         framerate: document.getElementById("prop-framerate")?.value || "24/1",
         contentKind: document.getElementById("prop-content-kind")?.value || "feature",
-        bandwidth: parseInt(document.getElementById("prop-bandwidth")?.value) || 250,
+        bandwidth,
         qualityPsnr: parseFloat(document.getElementById("prop-quality-psnr")?.value) || null,
       });
       jobIds.push(result.jobId);
+      lines.push(`✓ Queued ${target} at ${bandwidth} Mbps`);
     } catch (e) {
-      box.textContent += `\n✗ Failed to queue ${target}: ${e}`;
+      lines.push(`✗ Failed to queue ${target}: ${e}`);
     }
   }
-  box.textContent = `✓ Queued ${jobIds.length} delivery job(s): ${targets.join(", ")}`;
+  box.textContent = lines.join("\n");
   setStatus(`${jobIds.length} delivery jobs queued`);
 });
 

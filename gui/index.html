@@ -150,21 +150,18 @@
                     <input id="prop-title" type="text" placeholder="Title of the IMP">
                   </div>
                   <div class="prop-field">
-                    <label for="prop-issuer">Issuer</label>
-                    <input id="prop-issuer" type="text" value="IMF Wizard">
-                  </div>
-                  <div class="prop-field">
                     <label for="prop-preset">Delivery Preset</label>
                     <select id="prop-preset">
                       <option value="custom">Custom</option>
                       <option value="netflix">Netflix App#2E</option>
                       <option value="disney">Disney+</option>
                       <option value="hbo">HBO Max</option>
-                      <option value="cinema2k">Cinema 2K</option>
-                      <option value="cinema4k">Cinema 4K</option>
+                      <option value="dci-2k">Cinema 2K</option>
+                      <option value="dci-4k">Cinema 4K</option>
                       <option value="broadcast">Broadcast</option>
                       <option value="archival">Archival</option>
                     </select>
+                    <p class="field-hint" id="prop-preset-bitrate"></p>
                   </div>
                   <div class="prop-field">
                     <label for="prop-content-kind">Content Kind</label>
@@ -212,6 +209,7 @@
                     <label for="prop-source-colourspace">Source Color Space</label>
                     <select id="prop-source-colourspace">
                       <option value="rec709">Rec. 709</option>
+                      <option value="rec1886">Rec. 709, BT.1886 gamma 2.4</option>
                       <option value="p3d65">P3-D65</option>
                       <option value="rec2020">Rec. 2020</option>
                       <option value="logc">ARRI LogC</option>
@@ -330,15 +328,6 @@
 
                 <fieldset>
                   <legend>Audio</legend>
-                  <div class="prop-field">
-                    <label for="prop-channels">Channels</label>
-                    <select id="prop-channels">
-                      <option value="5.1" selected>5.1</option>
-                      <option value="7.1">7.1</option>
-                      <option value="stereo">Stereo</option>
-                      <option value="mono">Mono</option>
-                    </select>
-                  </div>
                   <div class="prop-field">
                     <label for="prop-audio-delay">Delay (ms)</label>
                     <input type="number" id="prop-audio-delay" value="0" step="1" placeholder="+ later, - earlier">
@@ -508,25 +497,6 @@
                 <label>Issuer</label>
                 <input type="text" id="meta-issuer">
               </div>
-              <div class="prop-field">
-                <label>Content Kind</label>
-                <select id="meta-content-kind">
-                  <option value="feature">Feature</option>
-                  <option value="short">Short</option>
-                  <option value="trailer">Trailer</option>
-                  <option value="episode">Episode</option>
-                </select>
-              </div>
-              <div class="field-row">
-                <div class="prop-field">
-                  <label>Version Label</label>
-                  <input type="text" id="meta-version" placeholder="1.0">
-                </div>
-                <div class="prop-field">
-                  <label>Locale</label>
-                  <input type="text" id="meta-locale" placeholder="en-US">
-                </div>
-              </div>
               <button id="meta-save" class="btn-primary" disabled data-key="m">Save Metadata</button>
             </div>
           </section>
@@ -545,30 +515,20 @@
                 </div>
               </div>
               <div class="prop-field">
-                <label>Output Directory</label>
+                <label>Output File</label>
                 <div class="input-with-btn">
-                  <input id="tc-output" type="text" placeholder="Select output…" readonly>
+                  <input id="tc-output" type="text" placeholder="Select output file…" readonly>
                   <button id="tc-browse-output" class="btn-sm">…</button>
                 </div>
               </div>
-              <div class="field-row">
-                <div class="prop-field">
-                  <label>Format</label>
-                  <select id="tc-format">
-                    <option value="tiff">TIFF</option>
-                    <option value="dpx">DPX</option>
-                    <option value="exr">EXR</option>
-                    <option value="png">PNG</option>
-                  </select>
-                </div>
-                <div class="prop-field">
-                  <label>Bit Depth</label>
-                  <select id="tc-bitdepth">
-                    <option value="16">16-bit</option>
-                    <option value="10">10-bit</option>
-                    <option value="8">8-bit</option>
-                  </select>
-                </div>
+              <div class="prop-field">
+                <label for="tc-codec">Codec</label>
+                <select id="tc-codec">
+                  <option value="libx264">H.264 (libx264)</option>
+                  <option value="libx265">H.265 (libx265)</option>
+                  <option value="prores_ks">ProRes (prores_ks)</option>
+                  <option value="ffv1">FFV1 (ffv1)</option>
+                </select>
               </div>
               <button id="tc-start" class="btn-primary" disabled data-shared-action="transcode">Transcode</button>
               <div id="tc-results" class="results-box"></div>
@@ -667,7 +627,8 @@
                   <label><input type="checkbox" value="netflix" checked> Netflix</label>
                   <label><input type="checkbox" value="disney"> Disney+</label>
                   <label><input type="checkbox" value="hbo"> HBO Max</label>
-                  <label><input type="checkbox" value="cinema"> Cinema</label>
+                  <label><input type="checkbox" value="dci-2k"> Cinema 2K</label>
+                  <label><input type="checkbox" value="dci-4k"> Cinema 4K</label>
                   <label><input type="checkbox" value="broadcast"> Broadcast</label>
                   <label><input type="checkbox" value="archival"> Archival</label>
                 </div>
@@ -742,23 +703,6 @@
               <fieldset>
                 <legend>General</legend>
                 <div class="prop-field">
-                  <label for="set-profile">Application Profile</label>
-                  <select id="set-profile">
-                    <option value="App2">App 2 (2K)</option>
-                    <option value="App2e" selected>App 2e (2K extended)</option>
-                    <option value="App4">App 4 (4K)</option>
-                    <option value="App5">App 5 (HDR)</option>
-                  </select>
-                </div>
-                <div class="prop-field">
-                  <label for="set-creator">Creator Name</label>
-                  <input type="text" id="set-creator" placeholder="My Studio">
-                </div>
-                <div class="prop-field">
-                  <label for="set-language">Default Language</label>
-                  <input type="text" id="set-language" value="en" placeholder="en">
-                </div>
-                <div class="prop-field">
                   <label><input type="checkbox" id="set-show-hints" checked> Show hints before building</label>
                 </div>
                 <div class="prop-field">
@@ -770,18 +714,6 @@
               </fieldset>
               <fieldset>
                 <legend>Encoding</legend>
-                <div class="prop-field">
-                  <label for="set-bandwidth">Bandwidth (Mbps)</label>
-                  <input type="number" id="set-bandwidth" value="250" min="50" max="1000">
-                </div>
-                <div class="prop-field">
-                  <label for="set-colourspace">Colour Space</label>
-                  <select id="set-colourspace">
-                    <option value="Rec.709">Rec.709</option>
-                    <option value="P3-D65">P3-D65</option>
-                    <option value="Rec.2020">Rec.2020</option>
-                  </select>
-                </div>
                 <div class="prop-field">
                   <label><input type="checkbox" id="set-gpu"> Encode on the GPU (grok accelerator plugin)</label>
                 </div>
@@ -799,17 +731,6 @@
                 <div class="prop-field">
                   <label for="set-gpu-registration-url">Registration URL</label>
                   <input type="url" id="set-gpu-registration-url" placeholder="Use the plugin default" spellcheck="false">
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Certificates</legend>
-                <div class="prop-field">
-                  <label for="set-signing-cert">Signing Certificate</label>
-                  <input type="text" id="set-signing-cert" placeholder="/path/to/cert.pem">
-                </div>
-                <div class="prop-field">
-                  <label for="set-signing-key">Signing Key</label>
-                  <input type="text" id="set-signing-key" placeholder="/path/to/key.pem">
                 </div>
               </fieldset>
               <fieldset>

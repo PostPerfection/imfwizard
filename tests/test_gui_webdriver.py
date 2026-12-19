@@ -2008,3 +2008,130 @@ def test_measure_shows_the_delivered_level_and_a_curve_per_ticked_channel(window
     gain_db = float(session.property(MEASURE_GAIN_FIELD, "value"))
     _, on_target = measure_integrated_lufs(window, [UNAPPLIED_TARGET_STEP, GAIN_STEP])
     assert abs(on_target - LOUDNESS_TARGET_LUFS) < TARGET_TOLERANCE_LU, (gain_db, on_target)
+
+
+NETFLIX_BITRATE_MBPS = 800
+TYPED_BITRATE_MBPS = 300
+DELIVERY_IMAGES = 12
+DELIVERY_TITLE = "Delivery"
+# Netflix carries a bitrate, Disney+ states none and keeps the one in Properties
+DELIVERY_BITRATES = {"netflix": NETFLIX_BITRATE_MBPS, "disney": TYPED_BITRATE_MBPS}
+QUEUED_TARGETS = """
+return [...document.querySelectorAll('#view-deliver .checkbox-group input:checked')].map(box => box.value);
+"""
+
+
+def test_a_delivery_preset_sets_the_bitrate_and_batch_delivery_queues_a_build_per_target(window, tmp_path):
+    session = window.session
+    # webkit selects an option by its first letter while the closed select has focus
+    window.click('label[for="prop-preset"]')
+    window.type_text("n")
+    wait_until(
+        "picking Netflix never set the bitrate",
+        lambda: session.property("#prop-bandwidth", "value") == str(NETFLIX_BITRATE_MBPS),
+        REACTION_TIMEOUT_SECONDS,
+    )
+    assert session.text("#prop-preset-bitrate") == f"Netflix App#2E sets Bitrate to {NETFLIX_BITRATE_MBPS} Mbps."
+
+    window.click("#prop-bandwidth")
+    window.press(SELECT_ALL_CHORD)
+    window.type_text(str(TYPED_BITRATE_MBPS))
+    assert session.property("#prop-preset", "value") == "custom"
+    assert session.text("#prop-preset-bitrate") == ""
+
+    sequence = write_image_sequence(tmp_path / "frames", DELIVERY_IMAGES)
+    output = tmp_path / "deliveries"
+    output.mkdir()
+    window.press("ctrl+5")
+    choose_in_dialog(window, "#del-browse-video", sequence)
+    choose_in_dialog(window, "#del-browse-output", output)
+    window.click("#del-title")
+    window.type_text(DELIVERY_TITLE)
+    window.click('#view-deliver input[value="disney"]')
+    assert session.execute(QUEUED_TARGETS) == list(DELIVERY_BITRATES)
+
+    window.click("#del-start")
+    wait_until(
+        "Start Delivery never reported the queued builds",
+        lambda: session.text("#del-results").count("\n") == len(DELIVERY_BITRATES) - 1,
+        REACTION_TIMEOUT_SECONDS,
+    )
+    assert session.text("#del-results").splitlines() == [
+        f"✓ Queued {target} at {mbps} Mbps" for target, mbps in DELIVERY_BITRATES.items()
+    ]
+    jobs = stored_jobs(Path(window.environment["IMFWIZARD_GUI_JOBS_FILE"]))
+    assert {job["config"]["title"]: job["config"]["bandwidth"] for job in jobs} == {
+        f"{DELIVERY_TITLE} [{target}]": mbps for target, mbps in DELIVERY_BITRATES.items()
+    }
+
+
+TRANSCODE_TIMEOUT_SECONDS = 120
+
+
+def video_codec(path):
+    probed = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name", "-of", "json", str(path)],
+        capture_output=True, text=True, check=True,
+    )
+    return json.loads(probed.stdout)["streams"][0]["codec_name"]
+
+
+def test_transcode_writes_the_named_file_with_the_picked_codec(window, tmp_path):
+    session = window.session
+    source = write_picture(tmp_path / "source.mov", BUILD_MEDIA_SECONDS)
+    output = tmp_path / "transcoded.mov"
+    window.press("ctrl+4")
+    choose_in_dialog(window, "#tc-browse-input", source)
+    windows_before = visible_windows()
+    window.click("#tc-browse-output")
+    window.answer_save_dialog(output, windows_before)
+    window.click('label[for="tc-codec"]')
+    window.type_text("p")
+    assert session.property("#tc-codec", "value") == "prores_ks"
+
+    window.click("#tc-start")
+    wait_until(
+        "Transcode never finished",
+        lambda: session.text("#tc-results").startswith(("✓", "✗")),
+        TRANSCODE_TIMEOUT_SECONDS,
+    )
+    assert session.text("#tc-results").startswith("✓ Done"), session.text("#tc-results")
+    assert video_codec(output) == "prores"
+
+
+EDITED_TITLE = "Edited Title"
+EDITED_ISSUER = "Edited Issuer"
+METADATA_SAVED = "✓ Metadata saved"
+
+
+def imp_info(directory):
+    shown = subprocess.run((str(cli_binary()), "info", str(directory)), capture_output=True, text=True, check=True)
+    return json.loads(shown.stdout)
+
+
+def test_save_metadata_retitles_the_imp_and_keeps_the_annotation(window, single_segment_imp, tmp_path):
+    session = window.session
+    package = tmp_path / "metadata"
+    shutil.copytree(single_segment_imp.directory, package)
+    before = imp_info(package)
+    window.press("ctrl+3")
+    choose_in_dialog(window, "#meta-browse", package)
+    wait_until(
+        "the metadata never loaded",
+        lambda: session.property("#meta-title", "value") == before["title"],
+        REACTION_TIMEOUT_SECONDS,
+    )
+    for field, text in (("#meta-title", EDITED_TITLE), ("#meta-issuer", EDITED_ISSUER)):
+        window.click(field)
+        window.press(SELECT_ALL_CHORD)
+        window.type_text(text)
+
+    window.click("#meta-save")
+    wait_until(
+        "Save Metadata never finished",
+        lambda: status_text(session) == METADATA_SAVED or status_text(session).startswith("✗"),
+        STATUS_TIMEOUT_SECONDS,
+    )
+    assert status_text(session) == METADATA_SAVED
+    after = imp_info(package)
+    assert (after["title"], after["annotation"], after["issuer"]) == (EDITED_TITLE, before["annotation"], EDITED_ISSUER)
