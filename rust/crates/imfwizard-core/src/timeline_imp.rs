@@ -241,6 +241,7 @@ fn timeline_raster(timeline: &Timeline) -> Result<(u32, u32), String> {
         );
     };
     postkit::encode::source_raster(&first_base_clip.picture)
+        .map(|raster| (raster.width, raster.height))
         .map_err(|e| format!("{}: {e}", clip_name(index, first_base_clip)))
 }
 
@@ -312,13 +313,12 @@ fn plan_clip(build: &TimelineImp, clip: &Clip, raster: (u32, u32)) -> Result<Cli
         hdr: build.hdr.clone(),
         ..Default::default()
     })?;
-    let (width, height) = postkit::encode::source_raster(&clip.picture)?;
+    let source = postkit::encode::source_raster(&clip.picture)?;
     if clip.picture_processing.is_identity() {
         let resolved = crate::source_picture::resolve_picture(
             &fitted_options,
             &clip.picture,
-            width,
-            height,
+            source,
             input_type == InputType::ImageSequence && clip.picture.is_dir(),
         )?;
         return Ok(ClipPicture {
@@ -326,7 +326,7 @@ fn plan_clip(build: &TimelineImp, clip: &Clip, raster: (u32, u32)) -> Result<Cli
             source_colour,
         });
     }
-    let own = clip.picture_processing.plan(width, height)?;
+    let own = clip.picture_processing.plan(source)?;
     if (own.output_width, own.output_height) != raster {
         return Err(format!(
             "its own picture processing lands on {}x{} and the timeline's raster is {}x{}",

@@ -2435,8 +2435,7 @@ fn run() {
                 let picture = imfwizard_core::source_picture::resolve_picture(
                     &picture_options,
                     image,
-                    info.width,
-                    info.height,
+                    info.raster(),
                     false,
                 )
                 .unwrap_or_else(|e| fail(e));
@@ -2526,13 +2525,10 @@ fn run() {
                             edit_rate.as_f64()
                         );
 
-                        let (source_width, source_height) =
-                            postkit::encode::source_raster(&video_path).unwrap_or_else(|e| fail(e));
                         let picture = imfwizard_core::source_picture::resolve_picture(
                             &picture_options,
                             &video_path,
-                            source_width,
-                            source_height,
+                            postkit::encode::source_raster(&video_path).unwrap_or_else(|e| fail(e)),
                             is_image_sequence,
                         )
                         .unwrap_or_else(|e| fail(e));
@@ -4124,10 +4120,15 @@ fn run() {
                     .unwrap_or_else(|e| fail(e));
             let (width, height, fps_num, fps_den) = match &source {
                 FfmpegInput::ImageSequence(sequence) => {
-                    let (width, height) = postkit::encode::source_raster(&sequence.directory)
+                    let raster = postkit::encode::source_raster(&sequence.directory)
                         .unwrap_or_else(|e| fail(e));
                     let rate = sequence.frame_rate;
-                    (width, height, rate.numerator, rate.denominator)
+                    (
+                        raster.width,
+                        raster.height,
+                        rate.numerator,
+                        rate.denominator,
+                    )
                 }
                 FfmpegInput::File(path) => {
                     let Some(picture) = postkit::probe::probe_video(path) else {

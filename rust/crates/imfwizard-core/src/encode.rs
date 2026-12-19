@@ -20,8 +20,8 @@ pub fn encode_image_sequence(
     encode_threads: u32,
     cancel: &Arc<AtomicBool>,
 ) -> Result<postkit::pipeline::EncodeResult, String> {
-    let (width, height) = postkit::encode::source_raster(input_dir)?;
-    let rsiz = imf_rsiz_for_encode(width, height, fps.as_f64(), bitrate_mbps)?;
+    let raster = postkit::encode::source_raster(input_dir)?;
+    let rsiz = imf_rsiz_for_encode(raster.width, raster.height, fps.as_f64(), bitrate_mbps)?;
     postkit::pipeline::run_encode_with_options(
         input_dir,
         output_dir,

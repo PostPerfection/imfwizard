@@ -102,28 +102,22 @@ pub fn encode_raster(
 pub fn resolve_picture(
     options: &SourcePictureOptions,
     source: &Path,
-    source_width: u32,
-    source_height: u32,
+    raster: postkit::picture_processing::SourceRaster,
     is_image_sequence: bool,
 ) -> Result<ResolvedPicture, String> {
     options.check()?;
-    let (target_width, target_height) = encode_raster(options, source_width, source_height);
+    let (target_width, target_height) = encode_raster(options, raster.width, raster.height);
 
     let crop = if options.auto_crop {
         detect_crop(
             source,
             options.auto_crop_threshold,
             is_image_sequence,
-            source_width,
-            source_height,
+            raster.width,
+            raster.height,
         )?
     } else if options.fill_crop {
-        fill_crop(
-            source_width,
-            source_height,
-            (target_width, target_height),
-            options.rotation,
-        )
+        fill_crop(raster, (target_width, target_height), options.rotation)
     } else {
         options.crop
     };
@@ -137,7 +131,7 @@ pub fn resolve_picture(
         flip_vertical: options.flip_vertical,
         fit: None,
     };
-    let changes_the_raster = (target_width, target_height) != (source_width, source_height);
+    let changes_the_raster = (target_width, target_height) != (raster.width, raster.height);
     if !processing.is_identity() || changes_the_raster {
         processing.fit = Some(Fit {
             box_width: target_width,
@@ -148,7 +142,7 @@ pub fn resolve_picture(
         });
     }
 
-    let plan = processing.plan(source_width, source_height)?;
+    let plan = processing.plan(raster)?;
     Ok(ResolvedPicture {
         processing,
         encode_width: plan.output_width,
@@ -205,7 +199,12 @@ mod tests {
     }
 
     fn resolve(options: &SourcePictureOptions) -> Result<ResolvedPicture, String> {
-        resolve_picture(options, Path::new("clip.mov"), 1920, 1080, false)
+        resolve_picture(
+            options,
+            Path::new("clip.mov"),
+            postkit::picture_processing::SourceRaster::square(1920, 1080),
+            false,
+        )
     }
 
     #[test]

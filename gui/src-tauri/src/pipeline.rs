@@ -932,7 +932,6 @@ pub async fn detect_source_crop(
     threshold: Option<f32>,
 ) -> Result<DetectedCrop, String> {
     let picture = PathBuf::from(&video_path);
-    let (source_width, source_height) = postkit::encode::source_raster(&picture)?;
     let options = imfwizard_core::source_picture::SourcePictureOptions {
         auto_crop: true,
         auto_crop_threshold: threshold
@@ -942,8 +941,7 @@ pub async fn detect_source_crop(
     let resolved = imfwizard_core::source_picture::resolve_picture(
         &options,
         &picture,
-        source_width,
-        source_height,
+        postkit::encode::source_raster(&picture)?,
         postkit::encode::detect_input_type(&picture) == postkit::encode::InputType::ImageSequence
             && picture.is_dir(),
     )?;
@@ -1597,12 +1595,10 @@ fn run_job(app: &AppHandle, job: &JobConfig) -> Result<String, String> {
         let picture = match input_type {
             postkit::encode::InputType::J2kSequence => None,
             _ => {
-                let (source_width, source_height) = postkit::encode::source_raster(&video_path)?;
                 let resolved = imfwizard_core::source_picture::resolve_picture(
                     &job.picture,
                     &video_path,
-                    source_width,
-                    source_height,
+                    postkit::encode::source_raster(&video_path)?,
                     input_type == postkit::encode::InputType::ImageSequence && video_path.is_dir(),
                 )?;
                 log_to(&log_file, &format!("[ENCODE] {}", resolved.plan.describe()));
