@@ -22,7 +22,7 @@
           "imfwizard"
         ],
         "files": {
-          "/usr/lib/imfwizard/libgrokj2k.so.3": "libgrokj2k.so.3",
+          "/usr/lib/imfwizard/libgrokj2k.so.4": "libgrokj2k.so.4",
           "/usr/share/mime/packages/imfwizard.xml": "linux/imfwizard-mime.xml"
         },
         "desktopTemplate": "linux/imfwizard-gui.desktop"
@@ -38,7 +38,7 @@
           "libtiff.so.6()(64bit)"
         ],
         "files": {
-          "/usr/lib/imfwizard/libgrokj2k.so.3": "libgrokj2k.so.3",
+          "/usr/lib/imfwizard/libgrokj2k.so.4": "libgrokj2k.so.4",
           "/usr/share/mime/packages/imfwizard.xml": "linux/imfwizard-mime.xml"
         },
         "desktopTemplate": "linux/imfwizard-gui.desktop"

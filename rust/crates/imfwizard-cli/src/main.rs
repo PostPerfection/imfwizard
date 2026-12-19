@@ -364,8 +364,8 @@ struct SourceEditArguments {
     audio_delay: Option<i64>,
 
     /// Colour space the picture source carries. An App 2E picture ships the
-    /// Rec.709 RGB its essence descriptor declares: rec709 (the default) is
-    /// compressed untransformed, and p3d65, rec2020 and logc are converted
+    /// Rec.709 RGB its essence descriptor declares: rec709 (the default) and
+    /// rec1886 are compressed untransformed, and p3d65, rec2020 and logc are converted
     /// to Rec.709 RGB during the encode. xyz, p3, aces and acescg are
     /// refused by name.
     #[arg(long = "source-colourspace")]
@@ -2466,7 +2466,7 @@ fn run() {
                     width: picture.encode_width,
                     height: picture.encode_height,
                     filters: &picture.plan.filters,
-                    apply_xyz_transform: source_colour.applies_xyz_transform(),
+                    xyz_source_gamma: source_colour.compressor_xyz_source_gamma(),
                     rsiz,
                     encode_threads,
                     colour_transform: source_colour.frame_transform().unwrap_or_else(|e| fail(e)),

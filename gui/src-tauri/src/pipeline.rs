@@ -1755,7 +1755,7 @@ fn run_job(app: &AppHandle, job: &JobConfig) -> Result<String, String> {
                     width: plan.encode_width,
                     height: plan.encode_height,
                     filters: &plan.plan.filters,
-                    apply_xyz_transform: job.source_colour.applies_xyz_transform(),
+                    xyz_source_gamma: job.source_colour.compressor_xyz_source_gamma(),
                     rsiz: still_rsiz,
                     encode_threads,
                     colour_transform: job.source_colour.frame_transform()?,

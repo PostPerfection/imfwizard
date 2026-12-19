@@ -167,7 +167,7 @@ mod tests {
             compression_ratio: 10.0,
             num_resolutions: 6,
             profile: postkit::j2k::imf_rsiz(profile, levels),
-            apply_xyz_transform: false,
+            xyz_source_gamma: None,
             ..Default::default()
         };
         postkit::grok_encoder::initialize(0);

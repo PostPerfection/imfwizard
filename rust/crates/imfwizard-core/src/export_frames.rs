@@ -358,7 +358,7 @@ mod tests {
         let levels = postkit::j2k::imf_levels(W, H, 24.0, 200_000_000).unwrap();
         let params = postkit::grok_encoder::CompressParams {
             profile: postkit::j2k::imf_rsiz(profile, levels),
-            apply_xyz_transform: false,
+            xyz_source_gamma: None,
             ..Default::default()
         };
         postkit::grok_encoder::initialize(0);

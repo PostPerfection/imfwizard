@@ -23,7 +23,7 @@ pub fn parse(value: &str) -> Result<ColourSpace, String> {
 
 /// Every value `parse` accepts, in the order the help text lists them.
 pub const VALUES: &str =
-    "rec709, p3d65, rec2020 or logc, with p3, xyz, aces and acescg refused by name";
+    "rec709, rec1886, p3d65, rec2020 or logc, with p3, xyz, aces and acescg refused by name";
 
 /// The colour an App 2E picture essence descriptor declares, and therefore the
 /// only space a source may already be in.
@@ -34,7 +34,7 @@ pub fn to_source_colour(space: ColourSpace) -> Result<SourceColour, String> {
     match space {
         // the samples ship in the space the descriptor names, so the encoder
         // compresses the decoded RGB as it stands
-        ColourSpace::Rec709 => Ok(SourceColour::KeepRgb),
+        ColourSpace::Rec709 | ColourSpace::Rec1886 => Ok(SourceColour::KeepRgb),
         ColourSpace::Xyz => Err(
             "xyz is DCI X'Y'Z', a DCP picture: an App 2E track file carries RGB, and the \
              AS-02 wrap refuses a cinema codestream. Convert the source to Rec.709 RGB \
@@ -80,6 +80,7 @@ pub fn frames_reach_the_compressor_as_xyz(colour: &SourceColour) -> bool {
     match colour {
         SourceColour::KeepRgb
         | SourceColour::DisplayRgb
+        | SourceColour::DisplayRgbBt1886
         | SourceColour::DisplayRgbIn(_)
         | SourceColour::KeepRgbFrom(_)
         | SourceColour::KeepRgbAfterLut(_) => false,
@@ -102,7 +103,7 @@ pub fn reject_on_precompressed_picture(
     // exhaustive on purpose: a new postkit SourceColour has to be classified here
     // rather than silently counting as "asks the encoder for nothing"
     let asks_the_encoder_for_something = match colour {
-        SourceColour::KeepRgb | SourceColour::DisplayRgb => false,
+        SourceColour::KeepRgb | SourceColour::DisplayRgb | SourceColour::DisplayRgbBt1886 => false,
         SourceColour::DisplayRgbIn(_)
         | SourceColour::DciLut(_)
         | SourceColour::AlreadyPq
@@ -142,11 +143,11 @@ mod tests {
         }
     }
 
-    /// dcpomatic's rec601/rec1886/sgamut3 have no postkit transform, so they are
+    /// dcpomatic's rec601/sgamut3 have no postkit transform, so they are
     /// not spellings this accepts.
     #[test]
     fn a_space_postkit_cannot_transform_is_not_a_spelling() {
-        for value in ["rec601", "rec1886", "sgamut3", ""] {
+        for value in ["rec601", "sgamut3", ""] {
             assert!(parse(value).is_err(), "{value} should not parse");
         }
     }
@@ -157,8 +158,17 @@ mod tests {
     fn rec709_reaches_the_encoder_as_untransformed_rgb() {
         let colour = to_source_colour(APP2E_SOURCE_SPACE).unwrap();
         assert_eq!(colour, SourceColour::KeepRgb);
-        assert!(!colour.applies_xyz_transform());
+        assert_eq!(colour.compressor_xyz_source_gamma(), None);
         assert!(colour.frame_transform().unwrap().is_none());
+    }
+
+    // an App 2E picture is displayed on a BT.1886 display, so a BT.1886 grade ships as it is
+    #[test]
+    fn rec1886_reaches_the_encoder_as_untransformed_rgb() {
+        assert_eq!(
+            to_source_colour(parse("rec1886").unwrap()).unwrap(),
+            SourceColour::KeepRgb
+        );
     }
 
     /// A DCI codestream is a DCP picture the AS-02 wrap refuses outright, so the
@@ -177,7 +187,7 @@ mod tests {
         for space in [ColourSpace::P3D65, ColourSpace::Rec2020, ColourSpace::LogC] {
             let colour = to_source_colour(space).unwrap();
             assert_eq!(colour, SourceColour::KeepRgbFrom(space));
-            assert!(!colour.applies_xyz_transform());
+            assert_eq!(colour.compressor_xyz_source_gamma(), None);
             assert!(colour.frame_transform().unwrap().is_some());
         }
     }
