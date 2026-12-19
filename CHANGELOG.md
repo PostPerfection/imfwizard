@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **A Screen choice in the Player panel**: "Scope band" shows the preview in a centred 2.39:1 band of the output, for a 16:9 output on a constant height scope screen. A flat picture is pillarboxed in the band and Fill crops to it.
 - **A manual**: `docs/manual.html`, linked from the README and the site, goes through each screen and gives the terminal command for the same job.
 - **Rec. 709, BT.1886 gamma 2.4 in the app**: Source Color Space offers the `rec1886` the CLI takes.
 - **`--source-colourspace rec1886`**: a BT.1886 grade is the Rec.709 an App 2E picture declares, so it is compressed untransformed like `rec709`.
