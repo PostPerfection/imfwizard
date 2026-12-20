@@ -765,6 +765,7 @@ async function openImp(dir) {
   setStatus(`Opened: ${dir}`);
   openedPackage = dir;
   selectPreview("package", dir);
+  if (isPreviewVisible()) previewBuiltPackage(dir);
 
   // Load timeline from the first CPL found
   try {
