@@ -1912,8 +1912,8 @@ document.addEventListener("click", () => { if (ctxMenu) ctxMenu.hidden = true; }
 
 function takeAssetOut(asset) {
   project.assets = project.assets.filter(a => a !== asset);
-  if (selectedPreview?.kind === "source" && selectedPreview.path === asset.path) clearPreviewSelection();
   for (const composition of project.compositions) composition.timeline = withoutAsset(composition.timeline, asset.id);
+  if (selectedPreview?.kind === "source" && selectedPreview.path === asset.path) clearPreviewSelection();
   fillTimelineFromUnplacedAssets();
   renderAssets();
   showActiveTimeline();
